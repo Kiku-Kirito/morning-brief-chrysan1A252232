@@ -1,0 +1,51 @@
+{
+  "date": "2026-12-05",
+  "sample": true,
+  "generated_at": "2026-12-05T07:50:00+09:00",
+  "headline": "【サンプル】朝は冷え込み、午後から雨。米株は雇用統計待ちで小動き",
+  "weather": {
+    "area": "東京・新宿区周辺",
+    "summary": "曇りのち雨",
+    "high": 11,
+    "low": 6,
+    "periods": [
+      { "label": "朝", "time": "6–9時", "weather": "曇り", "icon": "cloud", "temp": 7, "pop": 20 },
+      { "label": "昼", "time": "12–15時", "weather": "雨", "icon": "rain", "temp": 10, "pop": 60 },
+      { "label": "夕方", "time": "15–18時", "weather": "雨", "icon": "rain", "temp": 9, "pop": 70 },
+      { "label": "夜", "time": "18–24時", "weather": "曇り", "icon": "cloud", "temp": 7, "pop": 40 }
+    ],
+    "advice": "午後は雨。長傘を持って出かけましょう。",
+    "source": { "title": "サンプル（気象庁の予報を想定）", "url": "https://www.jma.go.jp/" }
+  },
+  "market": {
+    "as_of": "12/4(木) 終値",
+    "indices": [
+      { "name": "日経平均", "value": 39327.95, "change": -210.4, "change_pct": -0.53 },
+      { "name": "TOPIX", "value": 2744.2, "change": -9.85, "change_pct": -0.36 },
+      { "name": "S&P500", "value": 6063.8, "change": 4.1, "change_pct": 0.07 },
+      { "name": "ナスダック", "value": 19765.8, "change": -12.3, "change_pct": -0.06 },
+      { "name": "ダウ", "value": 44353.3, "change": 25.6, "change_pct": 0.06 }
+    ],
+    "fx": [
+      { "name": "ドル円", "value": 150.8, "change": 0.22, "change_pct": 0.15 }
+    ],
+    "highlights": [
+      "米国は雇用統計を前に様子見ムードで小動き（サンプル）。"
+    ],
+    "today": [
+      "22:30 米雇用統計（11月分）",
+      "国内は家計調査の発表"
+    ],
+    "sources": [
+      { "title": "サンプル出典", "url": "https://example.com/" }
+    ]
+  },
+  "news": [
+    { "category": "国内経済", "title": "【サンプル】10月の実質賃金、前年比で小幅プラス", "summary": "名目賃金の伸びが物価上昇を上回った。持続するかが今後の焦点。", "url": "https://example.com/", "source": "サンプル" },
+    { "category": "海外", "title": "【サンプル】米大手IT、年末商戦の売上が過去最高ペース", "summary": "オンライン販売が好調。AI搭載端末の需要も追い風。", "url": "https://example.com/", "source": "サンプル" },
+    { "category": "スタートアップ・テック", "title": "【サンプル】大学発スタートアップの数が過去最多に", "summary": "ディープテック分野が伸びており、大学の支援プログラムも拡充が進む。", "url": "https://example.com/", "source": "サンプル" }
+  ],
+  "trivia": [
+    { "title": "国際ボランティア・デー", "body": "1985年の国連総会で制定。ボランティア活動への理解と参加を広げる日です。" }
+  ]
+}

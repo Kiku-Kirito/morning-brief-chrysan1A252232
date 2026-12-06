@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>朝ブリーフ</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#FBFAF7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1A1917" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="朝ブリーフ">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- ブリーフの上部バー -->
+  <header class="topbar" id="topbar-brief">
+    <button class="icon-btn" id="btn-prev" aria-label="前の日">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <button class="date-btn" id="btn-date" aria-label="過去のブリーフを開く" aria-haspopup="dialog">
+      <span class="date-main" id="date-main">読み込み中</span>
+      <span class="date-sub" id="date-sub"></span>
+    </button>
+    <button class="icon-btn" id="btn-next" aria-label="次の日">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+  </header>
+
+  <!-- タスクの上部バー -->
+  <header class="topbar" id="topbar-tasks" hidden>
+    <span></span>
+    <span class="bar-title">タスク</span>
+    <button class="icon-btn sync-btn" id="btn-sync" aria-label="端末間の同期" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 9.2 4.5 4.5 0 0 0 7 18z"/></svg>
+      <span class="sync-dot" id="sync-dot" hidden></span>
+    </button>
+  </header>
+
+  <main id="view" class="view" aria-live="polite"></main>
+  <main id="tasks-view" class="view tasks-view" hidden></main>
+
+  <nav class="tabbar" aria-label="画面の切り替え">
+    <button class="tab" data-tab="brief" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11v16H6a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1zM16 8h3a1 1 0 0 1 1 1v9a2 2 0 0 1-4 0M8 8h5M8 12h5M8 16h3"/></svg>
+      <span>ブリーフ</span>
+    </button>
+    <button class="tab" data-tab="tasks">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l2 2 3-3M4 13l2 2 3-3M12 7h8M12 14h8M5 20h15"/></svg>
+      <span>タスク</span>
+      <span class="tab-badge" id="tab-badge" hidden></span>
+    </button>
+  </nav>
+
+  <div class="sheet-backdrop" id="sheet-backdrop" hidden></div>
+
+  <!-- 過去のブリーフ -->
+  <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="sheet-title">過去のブリーフ</h2>
+      <button class="icon-btn sheet-close" id="sheet-close" type="button" aria-label="閉じる">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <ul class="archive" id="archive"></ul>
+  </section>
+
+  <!-- タスクの追加・編集 -->
+  <section class="sheet" id="task-sheet" role="dialog" aria-modal="true" aria-labelledby="task-sheet-title" hidden>
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="task-sheet-title">タスクを追加</h2>
+      <button class="icon-btn sheet-close" type="button" aria-label="閉じる">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <form class="form" id="task-form" autocomplete="off">
+      <label class="field">
+        <span class="field-label">内容</span>
+        <input id="tf-title" required maxlength="200" enterkeyhint="done" placeholder="例：ミクロ経済学のレポート">
+      </label>
+      <div class="field">
+        <span class="field-label" id="tf-due-label">締切</span>
+        <div class="quick" role="group" aria-labelledby="tf-due-label">
+          <button type="button" data-quick="0">今日</button>
+          <button type="button" data-quick="1">明日</button>
+          <button type="button" data-quick="7">1週間後</button>
+          <button type="button" data-quick="">なし</button>
+        </div>
+        <div class="due-inputs">
+          <input type="date" id="tf-date" aria-label="締切の日付">
+          <input type="time" id="tf-time" aria-label="締切の時刻（なくてもよい）">
+        </div>
+      </div>
+      <label class="field">
+        <span class="field-label">メモ</span>
+        <textarea id="tf-note" rows="4" maxlength="2000" placeholder="提出方法や文字数など"></textarea>
+      </label>
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost danger" id="tf-delete" hidden>削除</button>
+        <button type="submit" class="btn btn-primary">保存</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- 端末間の同期 -->
+  <section class="sheet" id="sync-sheet" role="dialog" aria-modal="true" aria-labelledby="sync-sheet-title" hidden>
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="sync-sheet-title">端末間の同期</h2>
+      <button class="icon-btn sheet-close" type="button" aria-label="閉じる">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <p class="help">タスクはこの端末の中に保存されています。自分専用の private な GitHub リポジトリと、そこにだけ書き込めるトークンを入力すると、iPhone と PC で同じタスクを使えます。</p>
+    <p class="sync-status" id="sync-status"></p>
+    <form class="form" id="sync-form" autocomplete="off">
+      <label class="field">
+        <span class="field-label">リポジトリ（ユーザー名/リポジトリ名）</span>
+        <input id="sf-repo" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="例：yourname/my-tasks">
+      </label>
+      <label class="field">
+        <span class="field-label">アクセストークン</span>
+        <input id="sf-token" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="github_pat_…">
+      </label>
+      <p class="help small">トークンはこの端末の中だけに保存され、GitHub 以外には送られません。</p>
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost danger" id="sf-clear">接続を解除</button>
+        <button type="submit" class="btn btn-primary">保存して同期</button>
+      </div>
+    </form>
+  </section>
+
+  <script src="tasks.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
