@@ -1,0 +1,185 @@
+{
+  "date": "2026-12-07",
+  "generated_at": "2026-12-07T06:30:00+09:00",
+  "headline": "エヌビディアが内部統制の不備で報告書を出せず、ナスダック2%超安。今日は雨模様、今週はFOMC",
+  "weather": {
+    "area": "東京・新宿区周辺",
+    "summary": "曇りで雨が降りやすく、夜は小雨",
+    "high": 14,
+    "low": 12,
+    "periods": [
+      {
+        "label": "朝",
+        "time": "6–9時",
+        "weather": "曇り",
+        "icon": "cloud",
+        "temp": 13,
+        "pop": 40
+      },
+      {
+        "label": "昼",
+        "time": "12–15時",
+        "weather": "曇り",
+        "icon": "cloud",
+        "temp": 13,
+        "pop": 30
+      },
+      {
+        "label": "夕方",
+        "time": "15–18時",
+        "weather": "曇り",
+        "icon": "cloud",
+        "temp": 13,
+        "pop": 30
+      },
+      {
+        "label": "夜",
+        "time": "18–24時",
+        "weather": "曇りのち小雨",
+        "icon": "rain",
+        "temp": 12,
+        "pop": 60
+      }
+    ],
+    "advice": "終日雨具があると安心。気温は12〜14℃で冷え込みは弱く、薄手のコートで足りそうです。",
+    "source": {
+      "title": "tenki.jp 新宿区の天気（3時間ごと）",
+      "url": "https://tenki.jp/forecast/3/16/4410/13104/3hours.html"
+    }
+  },
+  "market": {
+    "as_of": "12/4(金) 終値（日本株）／12/4(金) 現地終値（米株）",
+    "indices": [
+      {
+        "name": "日経平均",
+        "value": 59944.73,
+        "change": -1665.17,
+        "change_pct": -2.7
+      },
+      {
+        "name": "TOPIX",
+        "value": 3916.37,
+        "change": -69.08,
+        "change_pct": -1.73
+      },
+      {
+        "name": "S&P500",
+        "value": 7297.07,
+        "change": null,
+        "change_pct": -1.47
+      },
+      {
+        "name": "ナスダック",
+        "value": 24186.78,
+        "change": null,
+        "change_pct": -2.37
+      },
+      {
+        "name": "ダウ",
+        "value": 50760.79,
+        "change": -396.08,
+        "change_pct": -0.77
+      }
+    ],
+    "fx": [
+      {
+        "name": "ドル円",
+        "value": 160.7,
+        "change": null,
+        "change_pct": null
+      }
+    ],
+    "highlights": [
+      "11月の米雇用統計は就業者数が6千人減と予想外のマイナス、失業率は4.0%。円高ドル安が進んだ。",
+      "OpenAIの年換算売上が社内目標を約2割下回ったとの報道でAI関連株に売りが広がり、ナスダックは2%超下落。",
+      "エヌビディアは内部統制の重大な不備で四半期報告書を期限内に提出できず、株価は約8%安。"
+    ],
+    "today": [
+      "本日は東京市場は通常取引。先週末の米株急落の影響を受けやすい",
+      "12/8(火) 8:50 7〜9月期GDP改定値・国際収支（今週の注目）",
+      "12/10(木) 4:00 FOMC結果発表（日本時間）、続いて議長会見。米CPIも同日夜に発表"
+    ],
+    "sources": [
+      {
+        "title": "野村證券 ニューヨーク株式市況",
+        "url": "https://advance.quote.nomura.co.jp/meigara/nomura2/users/asp/ny.asp?F=users%2Fnomura%2Fny%2Fhp"
+      },
+      {
+        "title": "熊本日日新聞（共同通信）東京株式 4日終値",
+        "url": "https://kumanichi.com/articles/2064992"
+      },
+      {
+        "title": "中日新聞 NY株式 4日終値",
+        "url": "https://www.chunichi.co.jp/article/1349195"
+      }
+    ]
+  },
+  "news": [
+    {
+      "category": "スタートアップ・テック",
+      "title": "米エヌビディア「内部統制に重大不備」四半期報告書を提出できず",
+      "summary": "CEOと中国情報機関の協力者とされる女性との関係や輸出規制違反の有無を調べる中で不備が判明し、期限内に提出できなかった。調査は継続中。",
+      "url": "https://news.web.nhk/newsweb/na/nd-20261205de86663",
+      "source": "NHK"
+    },
+    {
+      "category": "海外",
+      "title": "ナスダック株価指数が2％超下落 AI関連銘柄に売り広がる",
+      "summary": "雇用統計の悪化に加え、OpenAIの売上未達報道を受けてAI関連株が売られた。来週のFOMCを前に警戒感も残る。",
+      "url": "https://news.web.nhk/newsweb/na/nd-20261205de86664",
+      "source": "NHK"
+    },
+    {
+      "category": "海外",
+      "title": "米雇用統計 就業者数が減少に転じる 市場予想下回り円高ドル安に",
+      "summary": "11月の非農業部門就業者数が10月から減少し、市場予想を大きく下回った。結果を受けて円高ドル安が進んだ。",
+      "url": "https://news.web.nhk/newsweb/na/nd-20261205de86660",
+      "source": "NHK"
+    },
+    {
+      "category": "国内経済",
+      "title": "ホンダ、次期社長に49歳の四竈真人取締役で調整",
+      "summary": "三部敏宏社長の後任に、開発部門出身で日産との協業を進めてきた取締役を起用する方向。来年4月に交代の見通し。",
+      "url": "https://news.web.nhk/newsweb/na/nd-20261205de86774",
+      "source": "NHK"
+    },
+    {
+      "category": "国内経済",
+      "title": "政府「エッセンシャルサービス」へのAI導入を加速 中小企業支援も",
+      "summary": "医療や防災など社会に不可欠な分野でのAI活用を進める行動計画を近く公表する予定で、中小企業への支援も盛り込む。",
+      "url": "https://news.web.nhk/newsweb/na/nd-20261205de86700",
+      "source": "NHK"
+    },
+    {
+      "category": "国内社会",
+      "title": "前線の影響で九州北部は大雨 土砂災害に厳重警戒",
+      "summary": "西日本に発達した雨雲が流れ込み、熊本県などで土砂災害の警戒が高まっている。一部地域で避難指示が出された。",
+      "url": "https://news.web.nhk/newsweb/na/nd-20261206de86923",
+      "source": "NHK"
+    },
+    {
+      "category": "国内社会",
+      "title": "前橋で地下水路から逃げたクマを緊急銃猟で駆除 2人けが",
+      "summary": "6日朝、市街地の地下水路から逃げ出したクマに2人が襲われ、午後に住宅街で確認され駆除された。",
+      "url": "https://news.web.nhk/newsweb/na/nd-20261206de86942",
+      "source": "NHK"
+    },
+    {
+      "category": "国内社会",
+      "title": "認知症の行方不明者を減らそう 家族や支援団体が新組織を発足",
+      "summary": "認知症による行方不明者は年間約1万7000人。全国の家族や支援団体が連携する新組織が発足した。",
+      "url": "https://news.web.nhk/newsweb/na/nd-20261206de87166",
+      "source": "NHK"
+    }
+  ],
+  "trivia": [
+    {
+      "title": "大雪（二十四節気）",
+      "body": "12月7日ごろは二十四節気の「大雪」。山だけでなく平地にも雪が降り始める頃とされ、本格的な冬の入り口です。"
+    },
+    {
+      "title": "国際民間航空デー",
+      "body": "1944年12月7日にシカゴ条約が調印されたことにちなみ、国連が定めた記念日。国際航空のルール作りの原点です。"
+    }
+  ]
+}
