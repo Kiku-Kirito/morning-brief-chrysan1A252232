@@ -62,6 +62,30 @@ python backtest.py vwap               # VWAP 押し目
 - 判断は足の確定後、約定は次の足の始値に滑り0.05%を足して計算し、未来のデータを使わないようにしています。
 - 1分足が少ないうちは結果を信用しないでください。最低でも3か月分は欲しいところです。
 
+## 日足で手法を検証する
+
+```
+pip install yfinance
+python fetch_us_data.py                 # 前夜の米国市場（S&P500、NASDAQ、SOX、ドル円など）
+python daily_strategies.py overnight    # 前夜の米国市場が大きく動いた日に、寄りで同じ方向に入る
+python daily_strategies.py panic --dir screen   # 25日線から大きく下に離れた銘柄の急落日の反発狙い（約500銘柄）
+```
+
+overnight は、銘柄ごとに一番つられる米国指数を前半の期間だけで選び、後半の期間で成績を出します（後から都合よく選ぶズルを防ぐため）。どちらも年別の成績を出すので、毎年安定して勝てているかを見てください。
+
+## 適時開示を AI で採点する（J-Quants の TDnet アドオンが必要）
+
+```
+pip install anthropic requests
+set JQUANTS_API_KEY=...        # J-Quants の API キー
+ant auth login                 # Claude API の認証（または ANTHROPIC_API_KEY を設定）
+python disclosure_scorer.py collect 20261204
+python disclosure_scorer.py evaluate
+```
+
+決算、業績修正、自社株買いなど値動きにつながりやすい開示だけを Claude で -2〜+2 に採点し、翌営業日の窓と寄り→引けの動きと照らし合わせます。2社目の AI での採点は `second_opinion()` に追加する前提です。
+
 ## 未確認の点
 
+- J-Quants の TDnet アドオンの料金（個人向けの金額は未確認）。
 - RssChart と RssChartPast の見出し名（`日付` `時刻` など）がマニュアルと一致しているか、初回実行時に確認が必要です。
