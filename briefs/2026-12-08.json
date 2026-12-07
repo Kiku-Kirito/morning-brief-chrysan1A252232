@@ -1,0 +1,103 @@
+{
+  "date": "2026-12-08",
+  "generated_at": "2026-12-08T07:55:00+09:00",
+  "headline": "日銀が今月17〜18日に1.5%へ利上げの方針。今日は雨のち晴れ、夜は再び雨で気温22℃まで上昇",
+  "weather": {
+    "area": "東京・新宿区周辺",
+    "summary": "朝は雨、日中は晴れて暖かく、夕方から曇り、夜は雨",
+    "high": 22,
+    "low": 12,
+    "periods": [
+      { "label": "朝", "time": "6–9時", "weather": "小雨のち曇り", "icon": "rain", "temp": 12, "pop": 50 },
+      { "label": "昼", "time": "12–15時", "weather": "晴れ", "icon": "sun", "temp": 22, "pop": 10 },
+      { "label": "夕方", "time": "15–18時", "weather": "晴れのち曇り", "icon": "cloud-sun", "temp": 18, "pop": 20 },
+      { "label": "夜", "time": "18–24時", "weather": "曇りのち小雨", "icon": "rain", "temp": 14, "pop": 60 }
+    ],
+    "advice": "朝と夜は雨なので傘を。日中は22℃まで上がるので脱ぎ着しやすい服装で、夜は冷え込みます。",
+    "source": { "title": "tenki.jp 新宿区の天気", "url": "https://tenki.jp/forecast/3/16/4410/13104/" }
+  },
+  "market": {
+    "as_of": "12/7(月) 終値（日本株）／12/7(月) 現地終値（米株）",
+    "indices": [
+      { "name": "日経平均", "value": 59623.36, "change": -321.37, "change_pct": -0.54 },
+      { "name": "TOPIX", "value": 3892.88, "change": -23.49, "change_pct": -0.60 },
+      { "name": "S&P500", "value": 7222.54, "change": -74.53, "change_pct": -1.02 },
+      { "name": "ナスダック", "value": 23826.03, "change": -360.74, "change_pct": -1.49 },
+      { "name": "ダウ", "value": 50420.61, "change": -340.18, "change_pct": -0.67 }
+    ],
+    "fx": [
+      { "name": "ドル円", "value": 160.31, "change": -0.39, "change_pct": -0.24 }
+    ],
+    "highlights": [
+      "米国株は3指数がそろって続落。ナスダックは1.5%安で、先週末のAI関連株売りの流れが続いた。",
+      "日銀が12月17〜18日の会合で政策金利を1.25%程度から1.5%程度へ引き上げる方針と報じられた（共同通信）。年3回の利上げとなる。",
+      "テスラとSpaceXが数カ月続けた合併協議を打ち切ったと報じられた（ロイター）。"
+    ],
+    "today": [
+      "8:50 7〜9月期GDP改定値（民間予測は前期比年率−0.3%と小幅下方修正）",
+      "東京市場は通常取引。米株続落の影響に注意",
+      "12/10(木) 4:00 FOMC結果発表（日本時間）。12/17〜18日は日銀会合"
+    ],
+    "sources": [
+      { "title": "Yahoo!ファイナンス NYダウ", "url": "https://finance.yahoo.co.jp/quote/%5EDJI" },
+      { "title": "Yahoo!ファイナンス ナスダック総合", "url": "https://finance.yahoo.co.jp/quote/%5EIXIC" },
+      { "title": "Yahoo!ファイナンス S&P500", "url": "https://finance.yahoo.co.jp/quote/%5EGSPC" },
+      { "title": "第一生命経済研究所 GDP改定値予測", "url": "https://www.dlri.co.jp/report/macro/684067.html" }
+    ]
+  },
+  "news": [
+    {
+      "category": "国内経済",
+      "title": "日銀、今月1.5%に利上げへ　年3回は37年ぶり",
+      "summary": "日銀は12月17〜18日の会合で政策金利を1.25%程度から1.5%程度へ上げる方針を政府に伝えた。原油高と円安による物価上振れを抑える狙い。",
+      "url": "https://news.yahoo.co.jp/articles/640ae7344be97916ec989ca1eedce3e0573cd4a5",
+      "source": "共同通信"
+    },
+    {
+      "category": "スタートアップ・テック",
+      "title": "テスラとSpaceX、合併協議を打ち切り",
+      "summary": "両社は数カ月続けた合併協議を12月7日に打ち切った。企業価値の評価などで折り合わなかったとされる。",
+      "url": "https://news.yahoo.co.jp/articles/6c75684ea593e435235fff8b3c3a92fa004a349e",
+      "source": "ロイター"
+    },
+    {
+      "category": "スタートアップ・テック",
+      "title": "「人間証明」の実用化が進む　AI悪用の成り済まし対策",
+      "summary": "AIで本人そっくりの映像や音声を作る成り済まし詐欺への警戒が高まり、人間であることを証明する仕組みの実用化が進んでいる。",
+      "url": "https://news.yahoo.co.jp/articles/16c19c5283d5640292f94add2205b83844f8299e",
+      "source": "時事通信"
+    },
+    {
+      "category": "国内経済",
+      "title": "焼き肉店など、円安で「国産シフト」",
+      "summary": "円安で輸入牛との価格差が縮まり、焼き肉店やステーキ店が国産牛に切り替えている。スーパーでも和牛の売り場が広がる。",
+      "url": "https://news.yahoo.co.jp/articles/6dd6a25a53b709da88cf8e341a368ab495ab11d1",
+      "source": "FNNプライムオンライン"
+    },
+    {
+      "category": "国内社会",
+      "title": "分娩の基本単価は55万円に　出産費用無償化で厚労省方針",
+      "summary": "厚生労働省は出産費用の無償化に向け、分娩1件あたりの基本単価を全国一律55万円とする方針。大都市では上乗せも検討される。",
+      "url": "https://news.yahoo.co.jp/articles/8de9ff2b73a30f8366e6c96998bc80bd2ca7897b",
+      "source": "FNNプライムオンライン"
+    },
+    {
+      "category": "国内社会",
+      "title": "都心の年間降水量、最多記録を更新",
+      "summary": "7日までの年間降水量が2230.0ミリに達し、88年ぶりに記録を更新した。11日頃にかけても雨が降りやすい見込み。",
+      "url": "https://news.yahoo.co.jp/articles/0504f978d949125dcb5d03fafb437f4b03aabb6a",
+      "source": "日本気象協会 tenki.jp"
+    },
+    {
+      "category": "海外",
+      "title": "LGグループの電池部門にサイバー攻撃、全工場が停止",
+      "summary": "韓国のLGエナジーソリューションはサイバー攻撃を受け、国内外の全工場を停止したと発表。別部門にも被害の疑いがある。",
+      "url": "https://news.yahoo.co.jp/articles/e9f64f7865384ed2e26300387d4a2bf8962c859a",
+      "source": "ロイター"
+    }
+  ],
+  "trivia": [
+    { "title": "事納め・針供養", "body": "12月8日は農作業や正月準備の区切りとされる「事納め」で、折れた針を供養する「針供養」も行われる。" },
+    { "title": "横浜毎日新聞の創刊（1870年）", "body": "1870年のこの日、日本初の日刊新聞とされる『横浜毎日新聞』が創刊された。" }
+  ]
+}
