@@ -1,0 +1,59 @@
+﻿# 毎日の作業をまとめて実行する（発注は一切しません）。
+#
+# 1. GitHub から最新のツールを取ってくる
+# 2. 日足・1分足・米国データを取る（マーケットスピード II にログインしている必要があります）
+# 3. 銘柄の癖のレポートと、各手法の検証を実行する
+# 4. 結果を reports\daily_YYYYMMDD.txt にまとめる
+#
+# 手動で実行:   powershell -ExecutionPolicy Bypass -File run_daily.ps1
+# 毎日自動実行: powershell -ExecutionPolicy Bypass -File run_daily.ps1 -Register   （平日 16:00 に登録）
+
+param([switch]$Register, [switch]$NoUpdate)
+
+Set-Location $PSScriptRoot
+$env:PYTHONIOENCODING = "utf-8"
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+
+if ($Register) {
+    $action = New-ScheduledTaskAction -Execute "powershell.exe" `
+        -Argument "-ExecutionPolicy Bypass -File `"$PSCommandPath`"" -WorkingDirectory $PSScriptRoot
+    $trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday, Tuesday, Wednesday, Thursday, Friday -At 16:00
+    Register-ScheduledTask -TaskName "trade_daily" -Action $action -Trigger $trigger -Force | Out-Null
+    Write-Host "平日 16:00 に自動実行するよう登録しました（タスク名: trade_daily）"
+    exit
+}
+
+$base = "https://raw.githubusercontent.com/Kiku-Kirito/morning-brief-chrysan1A252232/claude/project-thread-2jm203/trader"
+$files = @("rss.py", "loader.py", "config.py", "collect_daily_bars.py", "collect_minute_bars.py",
+           "analyze_habits.py", "backtest.py", "screen_universe.py", "fetch_us_data.py",
+           "daily_strategies.py", "disclosure_scorer.py", "run_daily.ps1")
+if (-not $NoUpdate) {
+    foreach ($f in $files) {
+        try { Invoke-WebRequest "$base/$f" -OutFile $f -UseBasicParsing } catch { Write-Host "更新できず: $f" }
+    }
+}
+
+New-Item -ItemType Directory -Force reports | Out-Null
+$report = "reports\daily_{0}.txt" -f (Get-Date -Format "yyyyMMdd")
+"=== 実行日時 $(Get-Date -Format 'yyyy-MM-dd HH:mm') ===" | Out-File $report -Encoding utf8
+
+$steps = @(
+    @("日足の取得", "collect_daily_bars.py"),
+    @("1分足の取得", "collect_minute_bars.py"),
+    @("米国データの取得", "fetch_us_data.py"),
+    @("銘柄の癖", "analyze_habits.py"),
+    @("前夜の米国市場からの寄り付き戦略", "daily_strategies.py overnight"),
+    @("急落日の反発（12年分・対象銘柄）", "daily_strategies.py panic"),
+    @("寄り付き後レンジブレイク（1分足）", "backtest.py orb"),
+    @("VWAP 押し目（1分足）", "backtest.py vwap")
+)
+foreach ($s in $steps) {
+    Write-Host "▶ $($s[0])"
+    "`n===== $($s[0]) =====" | Out-File $report -Append -Encoding utf8
+    $out = Invoke-Expression "python $($s[1]) 2>&1" | Out-String
+    $out | Out-File $report -Append -Encoding utf8
+}
+
+Write-Host "`n完了しました。結果: $report"
+Get-Content $report -Encoding UTF8 | Set-Clipboard
+Write-Host "結果はコピー済みです。チャットに Ctrl + V で貼り付けてください。"
