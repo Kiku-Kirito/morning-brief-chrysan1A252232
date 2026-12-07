@@ -34,6 +34,15 @@ python collect_daily_bars.py
 
 約12年分の日足を `trader/data/daily/` に保存します。
 
+## デイトレ向きの銘柄を選ぶ
+
+```
+pip install openpyxl
+python screen_universe.py
+```
+
+JPX の上場銘柄一覧から TOPIX500 の銘柄を取り、RSS で約1年分の日足を取って、売買代金・値幅・1日の方向性で点数を付けます。500銘柄なので10〜30分かかります。結果は `trader/reports/screen.md` に保存されます。
+
 ## 銘柄の癖を調べる
 
 ```
