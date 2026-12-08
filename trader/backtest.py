@@ -32,6 +32,7 @@ COMMISSION = 0.0  # 楽天証券ゼロコースは国内株の売買手数料が
 TARGET_R = 2.0
 EXIT_TIME = dt.time(15, 24)
 LUNCH = (dt.time(11, 30), dt.time(12, 30))
+SKIPPED: list = []  # 損切り幅が広すぎて見送ったシグナル
 
 
 @dataclass
@@ -69,6 +70,7 @@ def simulate(code, day, i, side, stop, bars, reason="") -> Trade | None:
     target = entry + (entry - stop) * TARGET_R
     shares = size(entry, stop)
     if shares == 0:
+        SKIPPED.append((code, day))  # 100 株でも許容損失を超えるので見送り
         return None
     for j in range(i + 1, len(bars)):
         b = bars.iloc[j]
@@ -96,10 +98,12 @@ def orb(code: str, day, bars: pd.DataFrame, minutes: int = 15) -> Trade | None:
         if t >= dt.time(11, 0):  # ブレイクは前場の早い時間だけ狙う
             return None
         c = bars["close"].iloc[i]
+        # 損切りはレンジの中央。寄り直後のレンジは広く、反対側だと 100 株でも許容損失を超えやすいため
+        mid = (hi + lo) / 2
         if c > hi:
-            return simulate(code, day, i, 1, lo, bars)
+            return simulate(code, day, i, 1, mid, bars)
         if c < lo:
-            return simulate(code, day, i, -1, hi, bars)
+            return simulate(code, day, i, -1, mid, bars)
     return None
 
 
@@ -162,4 +166,7 @@ if __name__ == "__main__":
     ap.add_argument("--minutes", type=int, default=15, help="orb のレンジを作る分数")
     a = ap.parse_args()
     result = run(a.strategy, a.minutes)
-    print(summarize(result).to_string())
+    s = summarize(result)
+    print(s.to_string() if not s.empty else "取引なし")
+    if SKIPPED:
+        print(f"損切り幅が広すぎて見送ったシグナル: {len(SKIPPED)} 件（100株でも1回の許容損失 {CAPITAL * RISK_PER_TRADE:,.0f} 円を超える）")
