@@ -8,7 +8,7 @@
 # 手動で実行:   powershell -ExecutionPolicy Bypass -File run_daily.ps1
 # 毎日自動実行: powershell -ExecutionPolicy Bypass -File run_daily.ps1 -Register   （平日 16:00 に登録）
 
-param([switch]$Register, [switch]$NoUpdate)
+param([switch]$Register, [switch]$NoUpdate, [switch]$SelfUpdated)
 
 Set-Location $PSScriptRoot
 $env:PYTHONIOENCODING = "utf-8"
@@ -25,8 +25,16 @@ if ($Register) {
 
 $base = "https://raw.githubusercontent.com/Kiku-Kirito/morning-brief-chrysan1A252232/claude/project-thread-2jm203/trader"
 $files = @("rss.py", "loader.py", "config.py", "collect_daily_bars.py", "collect_minute_bars.py",
-           "analyze_habits.py", "backtest.py", "screen_universe.py", "fetch_us_data.py",
+           "analyze_habits.py", "backtest.py", "screen_universe.py", "fetch_us_data.py", "intraday_lab.py",
            "daily_strategies.py", "disclosure_scorer.py", "paper_trade.py", "run_daily.ps1", "run_morning.ps1")
+if (-not $NoUpdate -and -not $SelfUpdated) {
+    # まずこのスクリプト自身を最新にして、最新版で最初からやり直す（新しいファイルや手順もその日から反映される）
+    try {
+        Invoke-WebRequest "$base/run_daily.ps1" -OutFile "run_daily.ps1" -UseBasicParsing
+        & powershell.exe -ExecutionPolicy Bypass -File "$PSScriptRoot\run_daily.ps1" -SelfUpdated
+        exit
+    } catch { Write-Host "更新できず: run_daily.ps1" }
+}
 if (-not $NoUpdate) {
     foreach ($f in $files) {
         try { Invoke-WebRequest "$base/$f" -OutFile $f -UseBasicParsing } catch { Write-Host "更新できず: $f" }
@@ -54,7 +62,8 @@ $steps = @(
     @("前夜の米国市場からの寄り付き戦略", "daily_strategies.py overnight"),
     @("急落日の反発（12年分・対象銘柄）", "daily_strategies.py panic"),
     @("寄り付き後レンジブレイク（1分足）", "backtest.py orb"),
-    @("VWAP 押し目（1分足）", "backtest.py vwap")
+    @("VWAP 押し目（1分足）", "backtest.py vwap"),
+    @("手法ラボ（ザラ場の 8 手法をまとめてペーパー検証、発注なし）", "intraday_lab.py")
 )
 foreach ($s in $steps) {
     Write-Host "▶ $($s[0])"
