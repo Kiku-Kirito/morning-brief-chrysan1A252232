@@ -135,6 +135,43 @@ def stats(r: pd.Series) -> dict:
     }
 
 
+def conditions(r: pd.Series) -> pd.DataFrame:
+    """各取引の日に、寄り付き前に分かっていた相場の状態を付ける。"""
+    from market_regime import _close, _prev, features
+
+    days = pd.DatetimeIndex(r.index).normalize()
+    f = features(pd.DatetimeIndex(days.unique()))
+    c = pd.DataFrame(index=days)
+    c["地合い"] = f["地合い"].reindex(days).to_numpy()
+    try:
+        nk = _close("NIKKEI")
+        trend = _prev(nk / nk.rolling(200).mean() - 1, pd.DatetimeIndex(days.unique()))
+        c["日経の長期トレンド"] = np.where(trend.reindex(days).to_numpy() > 0, "200日線より上", "200日線より下")
+        vix = f["VIX"].reindex(days).to_numpy()
+        c["VIX"] = np.where(vix >= 20, "20以上（不安）", "20未満（平穏）")
+    except FileNotFoundError:
+        pass
+    # 手法自身の直近の調子: その日より前の 50 回の平均がプラスかどうか（その日の結果は使わない）
+    past = r.reset_index(drop=True).shift(1).rolling(50, min_periods=20).mean()
+    c["直近50回の調子"] = np.where(past.to_numpy() > 0, "好調", np.where(past.notna().to_numpy(), "不調", "不明"))
+    return c
+
+
+def by_condition(r: pd.Series) -> pd.DataFrame:
+    """状態ごとの PF を、前半と後半に分けて出す。前半で良い状態が後半でも良ければ、使えるフィルター。"""
+    r = r.sort_index()
+    c = conditions(r)
+    cut = int(len(r) * 0.6)
+    rows = []
+    for col in c.columns:
+        for v in sorted(set(c[col].dropna())):
+            m = (c[col] == v).to_numpy()
+            first, second = r[m[:cut].tolist() + [False] * (len(r) - cut)], r[[False] * cut + m[cut:].tolist()]
+            rows.append({"条件": col, "状態": v, "回数": int(m.sum()), "PF": stats(r[m]).get("PF"),
+                         "前半PF": stats(first).get("PF"), "後半PF": stats(second).get("PF")})
+    return pd.DataFrame(rows)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default="daily", help="daily（設定の銘柄）か screen（約 500 銘柄）")
@@ -169,6 +206,12 @@ def main() -> None:
     if years:
         print("\n■ 年別の PF（毎年安定しているか）")
         print(pd.DataFrame(years).T.to_string())
+    print("\n■ 相場の状態別の PF（寄り付き前に分かる情報だけで、効く年・効かない年を見分けられるか）")
+    print("  前半で良い状態が、後半でも良ければ、そのフィルターは本物の可能性が高い")
+    for name, rs in results.items():
+        if rs and sum(len(x) for x in rs) >= 100:
+            print(f"\n【{name}】")
+            print(by_condition(pd.concat(rs)).to_string(index=False))
 
 
 if __name__ == "__main__":
