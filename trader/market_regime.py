@@ -111,12 +111,45 @@ def cmd_today() -> None:
     if f["予定"]:
         print(f"  今日の予定: {f['予定']}")
     print(f"  方針: {ADVICE[f['地合い']]}")
+    print_news(day)
     row = f.to_frame().T
     row.index.name = "date"
     if LOG.exists():
         old = pd.read_csv(LOG, index_col=0, parse_dates=True)
         row = pd.concat([old[old.index != day], row])
     row.to_csv(LOG, encoding="utf-8")
+
+
+NEWS_URL = "https://raw.githubusercontent.com/Kiku-Kirito/morning-brief-chrysan1A252232/claude/project-thread-2jm203/trader/news/{}.json"
+
+
+def print_news(day: pd.Timestamp) -> None:
+    """毎朝 7:50 の定期実行が作る「業種の見通し」を読み、対象銘柄の業種を中心に表示して data/news/ に残す。
+    ニュースの点数は記録して効き目を確かめるまで、売買の判断には使わない。"""
+    import json
+    import urllib.request
+
+    from config import SECTORS
+
+    date = day.strftime("%Y-%m-%d")
+    try:
+        with urllib.request.urlopen(NEWS_URL.format(date), timeout=20) as r:
+            news = json.loads(r.read().decode("utf-8"))
+    except Exception:
+        print("  業種の見通し: 今朝の分がまだありません")
+        return
+    (DATA_DIR / "news").mkdir(parents=True, exist_ok=True)
+    (DATA_DIR / "news" / f"{date}.json").write_text(json.dumps(news, ensure_ascii=False, indent=1), encoding="utf-8")
+    risk = news.get("risk") or {}
+    print(f"\n■ ニュースから見た業種の見通し（記録用。売買にはまだ使いません）")
+    print(f"  市場全体: {risk.get('level', '?')}（{risk.get('reason', '')}）")
+    mine = set(SECTORS.values())
+    for s in sorted(news.get("sectors", []), key=lambda x: -abs(x.get("score", 0))):
+        mark = "★" if s.get("sector") in mine else "  "
+        print(f"  {mark}{s.get('sector')}: {s.get('score'):+d}  {s.get('reason', '')}")
+    for e in news.get("events_today", []):
+        print(f"  予定: {e}")
+    print("  （★は対象銘柄のある業種）")
 
 
 def by_regime(r: pd.Series, f: pd.DataFrame) -> pd.DataFrame:
