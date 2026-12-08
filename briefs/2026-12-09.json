@@ -1,0 +1,106 @@
+{
+  "date": "2026-12-09",
+  "generated_at": "2026-12-09T08:00:00+09:00",
+  "headline": "米株は反発、日経平均は6万円台を回復。今夜はFOMC結果発表。今日の東京は小雨で気温12℃止まり",
+  "weather": {
+    "area": "東京・新宿区周辺",
+    "summary": "雨時々曇り。一日を通して小雨が降りやすく、夜にかけて冷え込む",
+    "high": 12,
+    "low": 11,
+    "periods": [
+      { "label": "朝", "time": "6–9時", "weather": "曇り・小雨", "icon": "rain", "temp": 12, "pop": 60 },
+      { "label": "昼", "time": "12–15時", "weather": "曇り", "icon": "cloud", "temp": 11, "pop": 40 },
+      { "label": "夕方", "time": "15–18時", "weather": "小雨", "icon": "rain", "temp": 10, "pop": 60 },
+      { "label": "夜", "time": "18–24時", "weather": "小雨のち曇り", "icon": "rain", "temp": 9, "pop": 60 }
+    ],
+    "advice": "終日、傘があると安心です。日中は11〜12℃と昨日より10℃ほど低いので、一枚多めに。夜は9℃前後まで下がります。",
+    "source": { "title": "tenki.jp 新宿区の天気", "url": "https://tenki.jp/forecast/3/16/4410/13104/" }
+  },
+  "market": {
+    "as_of": "12/8(火) 終値（日本株）／12/8(火) 現地終値（米株）",
+    "indices": [
+      { "name": "日経平均", "value": 60012.33, "change": 388.97, "change_pct": 0.65 },
+      { "name": "TOPIX", "value": 3893.24, "change": 0.36, "change_pct": 0.01 },
+      { "name": "S&P500", "value": null, "change": null, "change_pct": null },
+      { "name": "ナスダック", "value": 24026.10, "change": 200.07, "change_pct": 0.84 },
+      { "name": "ダウ", "value": 50738.80, "change": 318.19, "change_pct": 0.63 }
+    ],
+    "fx": [
+      { "name": "ドル円", "value": 160.72, "change": 0.41, "change_pct": 0.26 }
+    ],
+    "highlights": [
+      "米国株は反発。ダウは4営業日ぶりに318ドル高、ナスダックは0.8%高で、ソフトウエア株などハイテク株への買いと自律反発狙いの買いが支えた。",
+      "日経平均は0.65%高の6万円台を回復した一方、TOPIXはほぼ横ばい。一部の大型株に買いが偏る展開だった。",
+      "ドル円は160円台後半で推移。日銀の12月利上げ観測がある中、米FOMCの結果待ちの様子見ムードが続く。"
+    ],
+    "today": [
+      "8:50 マネーストック（11月）",
+      "15:00 工作機械受注（11月）",
+      "終日 セミコンジャパン開幕（11日まで）／NOTAが東証グロースに新規上場",
+      "10:00 NZ準備銀行、23:45 カナダ銀行が政策金利を発表",
+      "12/10(木) 4:00 米FOMCが政策金利を発表（日本時間）。終了後にウォーシュFRB議長が記者会見"
+    ],
+    "sources": [
+      { "title": "Yahoo!ファイナンス 日経平均株価", "url": "https://finance.yahoo.co.jp/quote/998407.O" },
+      { "title": "Yahoo!ファイナンス TOPIX", "url": "https://finance.yahoo.co.jp/quote/998405.T" },
+      { "title": "Yahoo!ファイナンス NYダウ", "url": "https://finance.yahoo.co.jp/quote/%5EDJI" },
+      { "title": "Yahoo!ファイナンス ナスダック総合", "url": "https://finance.yahoo.co.jp/quote/%5EIXIC" },
+      { "title": "フィスコ 今日の注目スケジュール", "url": "https://finance.yahoo.co.jp/news/detail/ddf959250608d80d0b7b8447e30fa6c371a483f2" }
+    ]
+  },
+  "news": [
+    {
+      "category": "スタートアップ・テック",
+      "title": "オルツ前社長に実刑　AI会社の粉飾決算事件、東京地裁",
+      "summary": "東京地裁は8日、上場廃止となったAI開発会社オルツの粉飾決算事件で、前社長に金融商品取引法違反で実刑判決を言い渡した。元CFOにも実刑が出た。",
+      "url": "https://news.yahoo.co.jp/articles/b404f71ea2f47eec790a28eb9adee15811eefefb",
+      "source": "時事通信"
+    },
+    {
+      "category": "国内経済",
+      "title": "「物価高倒産」、初の年間1000件突破",
+      "summary": "帝国データバンクによると、2026年1〜11月の物価高倒産は1092件で、集計開始以来初めて年間1000件を超えた。6年連続で前年を上回る見通し。",
+      "url": "https://news.yahoo.co.jp/articles/40b7ff70ac55c3b581a3292f2259f349eb9c79ab",
+      "source": "帝国データバンク"
+    },
+    {
+      "category": "国内社会",
+      "title": "扶養家族数で医療保険料増を検討　保険者判断、単身の減額可",
+      "summary": "厚生労働省は、会社員や公務員の医療保険料を扶養家族の数に応じて増やす仕組みを検討している。単身者は減額も可能で、導入するかは各保険者が判断する。",
+      "url": "https://news.yahoo.co.jp/articles/e8b2644c639434232567776539edaed6a92be1f0",
+      "source": "共同通信"
+    },
+    {
+      "category": "スタートアップ・テック",
+      "title": "PASMO、Androidへのカード移行機能を停止　西武の個人情報漏えいを受け",
+      "summary": "SEIBU PRINCE CLUBの会員情報漏えいにPASMO ID番号が含まれていたことから、PASMOカードからモバイルPASMO（Android）への移行機能が停止された。",
+      "url": "https://news.yahoo.co.jp/articles/64e1cc3ed2a51d37033a442a7211883819d11277",
+      "source": "アスキー"
+    },
+    {
+      "category": "国内社会",
+      "title": "立憲が民主改革に「再結集」呼びかけ、党首会談　先行きは見通せず",
+      "summary": "8日、立憲民主党と民主改革の会の党首が会談し、立憲側が再結集を呼びかけた。民主改革側には公明党との連携を優先する声もあり、年内に結論が出るかが焦点。",
+      "url": "https://news.yahoo.co.jp/articles/a4a379da6662516103e7b99577d0bd4f13df5162",
+      "source": "朝日新聞"
+    },
+    {
+      "category": "海外",
+      "title": "戦後初、ドイツに「極右の州首相」誕生　東部の州議会が選出",
+      "summary": "ドイツ東部ザクセンアンハルト州議会が、極右政党AfDのジークムント氏（36）を州首相に選出した。極右政党出身の州首相は戦後初。",
+      "url": "https://news.yahoo.co.jp/articles/9773f92f81413015199eae1be408293b31f14064",
+      "source": "朝日新聞"
+    },
+    {
+      "category": "海外",
+      "title": "ニパウイルス感染疑いで2人死亡　インド",
+      "summary": "インド南部でニパウイルスへの感染が疑われる2人が死亡し、当局は多数の人を隔離した。汚染された飲料が感染源の可能性があるという。",
+      "url": "https://news.yahoo.co.jp/articles/96dad2fb68f16cd4e4d8388f1fecb0455bea0407",
+      "source": "Yahoo!ニュース トピックス"
+    }
+  ],
+  "trivia": [
+    { "title": "漱石忌", "body": "1916年12月9日は夏目漱石が49歳で亡くなった日。『吾輩は猫である』『こころ』などで知られ、その命日は「漱石忌」と呼ばれる。" },
+    { "title": "ジェノサイド条約の採択（1948年）", "body": "1948年のこの日、国連総会が集団殺害（ジェノサイド）の防止と処罰に関する条約を採択した。" }
+  ]
+}
