@@ -67,6 +67,7 @@ $steps = @(
     @("VWAP 押し目（1分足）", "backtest.py vwap"),
     @("手法ラボ（ザラ場の 8 手法をまとめてペーパー検証、発注なし）", "intraday_lab.py"),
     @("手法ラボ・5分足（約50営業日分で同じ手法を検証）", "intraday_lab.py --tf 5"),
+    @("手法ラボ・15分足（約150営業日分。相場が違う時期でも勝てるか）", "intraday_lab.py --tf 15"),
     @("地合い別の成績（守り・普通・攻めの日で手法の成績がどう違うか）", "market_regime.py backtest")
 )
 foreach ($s in $steps) {
