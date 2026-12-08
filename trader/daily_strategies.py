@@ -117,6 +117,49 @@ def panic(data_dir: Path = DATA_DIR, kind: str = "daily", deviation: float = -0.
     return _finish(rows, all_r)
 
 
+SURPRISE_FACTORS = ["SP500", "NASDAQ", "SOX", "USDJPY", "NIKKEI_FUT", "US10Y", "COPPER", "OIL", "NVDA", "MU", "BANKS"]
+
+
+def gap_surprise(data_dir: Path = DATA_DIR, kind: str = "daily", threshold: float = 0.02, stop_pct: float = 0.03):
+    """窓の大きさが、前夜の米国の材料から見込める大きさとずれた分を取る。
+
+    銘柄ごとに、前半の期間で「窓（寄り÷前日終値）」と一番よく連動する米国の材料を選び、
+    窓 ≒ 係数 × 材料の変化率 の係数を前半だけで決める。後半の期間で、実際の窓が見込みより
+    threshold 以上大きければ行き過ぎとして逆向きに、寄りで入って引けで手仕舞う。
+    （逆に「見込みより小さい窓は追いつく方向に動く」なら、この手法の PF は 1 を下回る）
+    """
+    us = {n: load_us(n, data_dir) for n in SURPRISE_FACTORS if (data_dir / "us" / f"{n}.csv").exists()}
+    rows, all_r = [], []
+    for code in codes(kind, data_dir):
+        d = load_daily_any(code, data_dir, kind)
+        if len(d) < 300:
+            continue
+        gap = d["open"] / d["close"].shift(1) - 1
+        half = d.index[len(d) // 2]
+        tr = d.index < half
+        best, best_c, beta = None, 0.0, 0.0
+        for n, s in us.items():
+            x = align_overnight(d.index, s)
+            c = x[tr].corr(gap[tr])
+            if pd.notna(c) and abs(c) > abs(best_c):
+                xv, gv = x[tr], gap[tr]
+                ok = xv.notna() & gv.notna()
+                best, best_c = n, c
+                beta = float(np.polyfit(xv[ok], gv[ok], 1)[0])
+        if best is None or abs(best_c) < 0.2:
+            continue
+        x = align_overnight(d.index, us[best])
+        surprise = gap - beta * x
+        test = ~tr
+        side = pd.Series(np.where(surprise >= threshold, -1, np.where(surprise <= -threshold, 1, 0)), index=d.index)
+        side[~test] = 0
+        r = day_trade(d[test], side[test], stop_pct)
+        if len(r):
+            all_r.append(r)
+            rows.append({"code": code, "材料": best, "窓との相関": round(best_c, 2), "係数": round(beta, 2), **stats(r)})
+    return _finish(rows, all_r)
+
+
 def load_daily_any(code: str, data_dir: Path, kind: str) -> pd.DataFrame:
     if kind == "daily":
         return load_daily(code, data_dir)
@@ -139,10 +182,10 @@ def _finish(rows, all_r):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("strategy", choices=["overnight", "panic"])
+    ap.add_argument("strategy", choices=["overnight", "panic", "surprise"])
     ap.add_argument("--dir", default="daily", help="daily（設定の銘柄）か screen（選別ツールの約 500 銘柄）")
     a = ap.parse_args()
-    per, by_year = (overnight if a.strategy == "overnight" else panic)(kind=a.dir)
+    per, by_year = {"overnight": overnight, "panic": panic, "surprise": gap_surprise}[a.strategy](kind=a.dir)
     pd.set_option("display.width", 200)
     print("■ 銘柄別\n", per.to_string(index=False) if not per.empty else "該当なし")
     print("\n■ 年別（毎年安定して勝てているかを見る）\n", by_year.to_string() if not by_year.empty else "該当なし")

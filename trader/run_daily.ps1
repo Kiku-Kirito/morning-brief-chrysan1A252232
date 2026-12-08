@@ -64,6 +64,7 @@ $steps = @(
     @("銘柄の癖", "analyze_habits.py"),
     @("前夜の米国市場からの寄り付き戦略", "daily_strategies.py overnight"),
     @("急落日の反発（12年分・対象銘柄）", "daily_strategies.py panic"),
+    @("窓の行き過ぎ（米国の材料から見込める窓とのずれを取る）", "daily_strategies.py surprise"),
     @("寄り付き後レンジブレイク（1分足）", "backtest.py orb"),
     @("VWAP 押し目（1分足）", "backtest.py vwap"),
     @("手法ラボ（ザラ場の 8 手法をまとめてペーパー検証、発注なし）", "intraday_lab.py"),
