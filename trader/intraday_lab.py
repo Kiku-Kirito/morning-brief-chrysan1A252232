@@ -284,7 +284,7 @@ def run_all() -> pd.DataFrame:
             d = load_daily(code, fill_from_minute=False)
         except FileNotFoundError:
             d = pd.DataFrame(columns=["close"])
-        closes = d["close"] if len(d) else pd.Series(dtype=float)
+        closes = d["close"] if len(d) else pd.Series(dtype=float, index=pd.DatetimeIndex([]))
         days = sorted(set(m.index.date))
         for k, day in enumerate(days):
             bars = m[m.index.date == day]
