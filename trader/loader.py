@@ -15,7 +15,8 @@ def _clean(df: pd.DataFrame) -> pd.DataFrame:
     df = df.rename(columns=RENAME)
     for c in RENAME.values():
         df[c] = pd.to_numeric(df[c], errors="coerce")
-    return df.dropna(subset=list(RENAME.values())).sort_index()
+    df = df.dropna(subset=list(RENAME.values())).sort_index()
+    return df[~df.index.duplicated(keep="last")]  # 同じ日時が書き方違いで 2 回入っていても 1 回にする
 
 
 def load_daily(code: str, data_dir: Path = DATA_DIR, fill_from_minute: bool = True) -> pd.DataFrame:

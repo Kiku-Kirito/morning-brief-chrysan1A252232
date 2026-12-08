@@ -50,13 +50,21 @@ def _looks_like_date(v) -> bool:
     return len(s) >= 8 and s[:4].isdigit()
 
 
+def _norm_date(df: pd.DataFrame) -> pd.DataFrame:
+    """日付を YYYY/MM/DD にそろえる（RSS は表の先頭行だけ日時型で返すことがあり、そのままだと重複が残る）。"""
+    if "日付" in df.columns:
+        df = df.copy()
+        df["日付"] = df["日付"].astype(str).str.replace("-", "/").str[:10]
+    return df
+
+
 def append_csv(path: Path, new: pd.DataFrame, keys=("日付", "時刻")) -> int:
     """既存の CSV と結合し、keys で重複を除いて保存する。追加した行数を返す。"""
     keys = [k for k in keys if k in new.columns]
     path.parent.mkdir(parents=True, exist_ok=True)
-    new = new.astype({k: str for k in keys})
+    new = _norm_date(new.astype({k: str for k in keys}))
     if path.exists():
-        old = pd.read_csv(path, dtype={k: str for k in keys})
+        old = _norm_date(pd.read_csv(path, dtype={k: str for k in keys}))
         merged = pd.concat([old, new]).drop_duplicates(subset=keys, keep="last")
         added = len(merged) - len(old)
     else:
