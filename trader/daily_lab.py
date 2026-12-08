@@ -152,8 +152,11 @@ def conditions(r: pd.Series) -> pd.DataFrame:
     except FileNotFoundError:
         pass
     # 手法自身の直近の調子: その日より前の 50 回の平均がプラスかどうか（その日の結果は使わない）
-    past = r.reset_index(drop=True).shift(1).rolling(50, min_periods=20).mean()
-    c["直近50回の調子"] = np.where(past.to_numpy() > 0, "好調", np.where(past.notna().to_numpy(), "不調", "不明"))
+    # 同じ日の他の取引の結果は、その朝にはまだ分からないので含めない（前日までに終わった取引だけ）
+    vals, dts = r.to_numpy(), pd.DatetimeIndex(r.index).normalize()
+    start = dts.searchsorted(dts, side="left")
+    past = np.array([vals[max(0, j - 50):j].mean() if j >= 20 else np.nan for j in start])
+    c["直近50回の調子"] = np.where(past > 0, "好調", np.where(~np.isnan(past), "不調", "不明"))
     return c
 
 
