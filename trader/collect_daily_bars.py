@@ -3,6 +3,7 @@
 使い方（発注は一切行いません）:
     python collect_daily_bars.py            # 対象銘柄の日足（約 12 年）
     python collect_daily_bars.py --screen   # 選別で条件を満たした銘柄（reports/screen.csv）の直近 10 日を data/screen に足す
+    python collect_daily_bars.py --screen-long  # 同じ銘柄の約 12 年分を data/screen_long に取る（1 回だけ、30〜60 分）
 
 RssChartPast は前日までしか返さないので、当日の足は RssChart の日足（"D"）で取って足す。
 """
@@ -71,7 +72,38 @@ def screen_recent() -> None:
     print(f"選別銘柄 {len(codes)} 銘柄の直近日足を更新（{total} 本を追加）")
 
 
+def screen_long() -> None:
+    import pandas as pd
+
+    from config import SCREEN_CSV
+
+    codes = pd.read_csv(SCREEN_CSV, dtype=str)["code"].str.strip().tolist()
+    book = xw.Book()
+    try:
+        for i, code in enumerate(codes, 1):
+            path = DATA_DIR / "screen_long" / f"{code}.csv"
+            if path.exists():
+                continue  # 途中で止めても、やり直すと続きから取る
+            for start in STARTS:
+                try:
+                    bars = fetch_table(book, "LONG", f'RssChartPast({{h}},"{code}.T","D",{start},3000)')
+                    append_csv(path, bars, keys=("日付",))
+                    break
+                except TimeoutError:
+                    continue
+            if i % 20 == 0:
+                print(f"{i}/{len(codes)} 銘柄")
+    finally:
+        book.close()
+    print("完了。python daily_lab.py --dir screen_long で検証できます")
+
+
 if __name__ == "__main__":
     import sys
 
-    screen_recent() if "--screen" in sys.argv else main()
+    if "--screen-long" in sys.argv:
+        screen_long()
+    elif "--screen" in sys.argv:
+        screen_recent()
+    else:
+        main()
