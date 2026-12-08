@@ -113,8 +113,8 @@ def cmd_signals() -> None:
         print(f"- {s['code']} {s['strategy']}：寄りで{what}{cond}（{s['reason']}、損切り {s['stop_pct'] * 100:.0f}%、引けで手仕舞い）")
 
 
-def cmd_settle() -> None:
-    path = PAPER / f"signals_{today()}.json"
+def cmd_settle(date: str | None = None) -> None:
+    path = PAPER / f"signals_{date or today()}.json"
     if not path.exists():
         print("今日のシグナルの記録がありません（朝の実行が動かなかった可能性があります）")
         return
@@ -135,6 +135,14 @@ def cmd_settle() -> None:
         return
     ledger = PAPER / "ledger.csv"
     df = pd.DataFrame(rows)
+    if ledger.exists():
+        old = pd.read_csv(ledger, dtype=str)
+        done = set(zip(old["date"], old["code"], old["strategy"]))
+        df = df[[(str(r.date), str(r.code), str(r.strategy)) not in done for r in df.itertuples()]]
+        if df.empty:
+            print("この日の分はすでに記録済みです")
+            cmd_summary()
+            return
     df.to_csv(ledger, mode="a", header=not ledger.exists(), index=False, encoding="utf-8")
     cmd_summary()
 
@@ -159,4 +167,9 @@ def cmd_summary() -> None:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("command", choices=["signals", "settle", "summary"])
-    {"signals": cmd_signals, "settle": cmd_settle, "summary": cmd_summary}[ap.parse_args().command]()
+    ap.add_argument("--date", help="settle で付け合わせる日（例 20261208）。省略で今日")
+    a = ap.parse_args()
+    if a.command == "settle":
+        cmd_settle(a.date)
+    else:
+        {"signals": cmd_signals, "summary": cmd_summary}[a.command]()
