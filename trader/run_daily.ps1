@@ -56,6 +56,8 @@ if (-not (Test-Path "reports\screen.csv")) {
 $steps = @(
     @("日足の取得", "collect_daily_bars.py"),
     @("1分足の取得", "collect_minute_bars.py"),
+    @("5分足の取得（約50営業日分）", "collect_minute_bars.py 5M"),
+    @("15分足の取得（約150営業日分）", "collect_minute_bars.py 15M"),
     @("米国データの取得", "fetch_us_data.py"),
     @("ペーパートレードの答え合わせ（発注なし）", "paper_trade.py settle"),
     @("銘柄の癖", "analyze_habits.py"),
@@ -64,6 +66,7 @@ $steps = @(
     @("寄り付き後レンジブレイク（1分足）", "backtest.py orb"),
     @("VWAP 押し目（1分足）", "backtest.py vwap"),
     @("手法ラボ（ザラ場の 8 手法をまとめてペーパー検証、発注なし）", "intraday_lab.py"),
+    @("手法ラボ・5分足（約50営業日分で同じ手法を検証）", "intraday_lab.py --tf 5"),
     @("地合い別の成績（守り・普通・攻めの日で手法の成績がどう違うか）", "market_regime.py backtest")
 )
 foreach ($s in $steps) {

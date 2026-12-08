@@ -2,7 +2,9 @@
 
 使い方（Windows、マーケットスピード II にログインし、Excel で RSS アドインが有効な状態で）:
     pip install xlwings pandas
-    python collect_minute_bars.py
+    python collect_minute_bars.py          # 1 分足（約 9 営業日分）→ data/minute
+    python collect_minute_bars.py 5M       # 5 分足（約 50 営業日分）→ data/min5
+    python collect_minute_bars.py 15M      # 15 分足（約 150 営業日分）→ data/min15
 
 毎日の大引け後（15:45 以降）に 1 回実行すれば、RSS で取れる直近 3000 本を
 data/minute/<銘柄コード>.csv に重複なしで貯めていけます。
@@ -19,16 +21,26 @@ from config import BARS, SYMBOLS
 from rss import DATA_DIR, append_csv, fetch_table
 
 
-def main() -> None:
+FOLDERS = {"1M": "minute", "5M": "min5", "15M": "min15"}
+
+
+def main(tf: str = "1M") -> None:
+    folder = FOLDERS[tf]
     book = xw.Book()  # 新しいブックを開く（既存の作業ブックには触れない）
     try:
         for code in SYMBOLS:
-            bars = fetch_table(book, code.replace(".", "_"), f'RssChart({{h}},"{code}","1M",{BARS})')
-            added = append_csv(DATA_DIR / "minute" / f"{code.split('.')[0]}.csv", bars)
+            try:
+                bars = fetch_table(book, code.replace(".", "_"), f'RssChart({{h}},"{code}","{tf}",{BARS})')
+            except TimeoutError:
+                print(f"{code}: 取得できず（スキップ）")
+                continue
+            added = append_csv(DATA_DIR / folder / f"{code.split('.')[0]}.csv", bars)
             print(f"{code}: {len(bars)} 本取得、{added} 本を追加")
     finally:
         book.close()
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    main(sys.argv[1].upper() if len(sys.argv) > 1 else "1M")

@@ -34,6 +34,13 @@ SHARES = 100
 EXIT_TIME = dt.time(15, 24)
 LUNCH = (dt.time(11, 30), dt.time(12, 30))
 MAX_PER_DAY = 3
+TF = 1  # 1 本の足の分数（--tf 5 で 5 分足、15 で 15 分足）
+FOLDER = "minute"
+
+
+def n(minutes: int) -> int:
+    """「N 分ぶん」を足の本数に直す。"""
+    return max(1, minutes // TF)
 
 
 @dataclass
@@ -123,7 +130,7 @@ def orb(minutes: int):
     def run(code, day, bars, ctx):
         end_rng = dt.datetime.combine(day, dt.time(9, 0)) + dt.timedelta(minutes=minutes)
         rng = bars[bars.index < end_rng]
-        if len(rng) < minutes * 0.6:
+        if len(rng) < n(minutes) * 0.6:
             return []
         hi, lo = rng["high"].max(), rng["low"].min()
         mid = (hi + lo) / 2
@@ -144,13 +151,13 @@ def orb(minutes: int):
 def vwap_pullback(code, day, bars, ctx):
     """VWAP の上で推移し VWAP が上向きの日に、VWAP まで押して戻したら買い（売りは逆）。"""
     v = vwap_of(bars)
-    slope = v.diff(30)
+    slope = v.diff(n(30))
     c = bars["close"]
-    above = (c > v).rolling(30).mean()
-    below = (c < v).rolling(30).mean()
+    above = (c > v).rolling(n(30)).mean()
+    below = (c < v).rolling(n(30)).mean()
 
     def sig(i):
-        if i < 30:
+        if i < n(30):
             return None
         b = bars.iloc[i]
         if above.iloc[i - 1] > 0.8 and slope.iloc[i] > 0 and b["low"] <= v.iloc[i] < b["close"]:
@@ -164,14 +171,16 @@ def vwap_pullback(code, day, bars, ctx):
 def gap_fill(code, day, bars, ctx):
     """1.5% 以上の窓で始まり、最初の 5 分が窓を埋める向きに動いたら、前日終値を目標に入る。"""
     prev = ctx.get("prev_close")
-    if not prev or len(bars) < 10:
+    if not prev or len(bars) < n(10):
         return []
     o = bars["open"].iloc[0]
     gap = o / prev - 1
     if abs(gap) < 0.015:
         return []
-    first = bars.iloc[:5]
-    i = 4
+    first = bars[bars.index < dt.datetime.combine(day, dt.time(9, 5))]
+    if first.empty:
+        return []
+    i = len(first) - 1
     if gap > 0 and first["close"].iloc[-1] < o:
         return [t for t in [fill("窓埋め", code, day, bars, i, -1, first["high"].max() * 1.001, prev, "上窓埋め")[0]] if t]
     if gap < 0 and first["close"].iloc[-1] > o:
@@ -183,7 +192,7 @@ def first_pullback(code, day, bars, ctx):
     """寄りから 30 分で 1.5% 以上動いた日に、最初に 5 分足の安値を割らずに再び高値を更新したら順張り。"""
     t30 = dt.datetime.combine(day, dt.time(9, 30))
     early = bars[bars.index < t30]
-    if len(early) < 20:
+    if len(early) < n(20):
         return []
     o = bars["open"].iloc[0]
     move = early["close"].iloc[-1] / o - 1
@@ -194,12 +203,12 @@ def first_pullback(code, day, bars, ctx):
     h, l = bars["high"], bars["low"]
 
     def sig(i):
-        if bars.index[i] < t30 or i < 5:
+        if bars.index[i] < t30 or i < n(5):
             return None
         if side == 1 and h.iloc[i] > ext and bars["close"].iloc[i] > ext:
-            return 1, l.iloc[i - 5 : i + 1].min() * 0.999, None, "押し目後の高値更新"
+            return 1, l.iloc[i - n(5) : i + 1].min() * 0.999, None, "押し目後の高値更新"
         if side == -1 and l.iloc[i] < ext and bars["close"].iloc[i] < ext:
-            return -1, h.iloc[i - 5 : i + 1].max() * 1.001, None, "戻り後の安値更新"
+            return -1, h.iloc[i - n(5) : i + 1].max() * 1.001, None, "戻り後の安値更新"
         return None
     return loop("初押し", code, day, bars, sig, end=dt.time(11, 0))[:1]
 
@@ -207,7 +216,7 @@ def first_pullback(code, day, bars, ctx):
 def afternoon_break(code, day, bars, ctx):
     """後場（12:30 以降）に前場の高値・安値を終値で抜けたら順張り。損切りは前場の中央。"""
     am = bars[bars.index.time < LUNCH[0]]
-    if len(am) < 60:
+    if len(am) < n(60):
         return []
     hi, lo = am["high"].max(), am["low"].min()
     mid = (hi + lo) / 2
@@ -228,11 +237,11 @@ def vwap_band_revert(code, day, bars, ctx):
     """VWAP から 2 標準偏差以上離れたあと、足が帯の内側へ戻したら VWAP まで戻る方に入る。"""
     v = vwap_of(bars)
     dev = (bars["close"] - v)
-    sd = dev.expanding(30).std()
+    sd = dev.expanding(n(30)).std()
     c, h, l = bars["close"], bars["high"], bars["low"]
 
     def sig(i):
-        if i < 30 or pd.isna(sd.iloc[i]) or sd.iloc[i] <= 0:
+        if i < n(30) or pd.isna(sd.iloc[i]) or sd.iloc[i] <= 0:
             return None
         up, dn = v.iloc[i] + 2 * sd.iloc[i], v.iloc[i] - 2 * sd.iloc[i]
         if l.iloc[i] < dn and c.iloc[i] > dn and c.iloc[i - 1] < dn:
@@ -250,7 +259,7 @@ def close_trend(code, day, bars, ctx):
     if len(idx) == 0:
         return []
     i = idx[0] - 1
-    if i < 60:
+    if i < n(60):
         return []
     v = vwap_of(bars)
     c = bars["close"].iloc[i]
@@ -278,8 +287,8 @@ STRATEGIES = {
 
 def run_all() -> pd.DataFrame:
     rows = []
-    for code in codes("minute"):
-        m = load_minute(code)
+    for code in codes(FOLDER):
+        m = load_minute(code, folder=FOLDER)
         try:
             d = load_daily(code, fill_from_minute=False)
         except FileNotFoundError:
@@ -288,7 +297,7 @@ def run_all() -> pd.DataFrame:
         days = sorted(set(m.index.date))
         for k, day in enumerate(days):
             bars = m[m.index.date == day]
-            if len(bars) < 60:
+            if len(bars) < n(60):
                 continue
             prev = closes[closes.index < pd.Timestamp(day)]
             prev_close = prev.iloc[-1] if len(prev) else (m[m.index.date == days[k - 1]]["close"].iloc[-1] if k else None)
@@ -318,7 +327,10 @@ def table(df: pd.DataFrame) -> pd.DataFrame:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--list", action="store_true")
+    ap.add_argument("--tf", type=int, default=1, choices=[1, 5, 15], help="足の分数。5 なら data/min5 の 5 分足で検証")
     a = ap.parse_args()
+    global TF, FOLDER
+    TF, FOLDER = a.tf, {1: "minute", 5: "min5", 15: "min15"}[a.tf]
     df = run_all()
     if df.empty:
         print("取引なし（1 分足がまだありません）")
@@ -326,7 +338,7 @@ def main() -> None:
     ndays = df["date"].nunique()
     before = df[df["date"] <= DESIGNED_ON]
     after = df[df["date"] > DESIGNED_ON]
-    print(f"対象: {df['code'].nunique()} 銘柄・{ndays} 営業日、1 日あたり全手法で平均 {len(df) / ndays:.1f} 回（滑り片道 {SLIPPAGE * 100:.1f}%）")
+    print(f"{TF} 分足で検証。対象: {df['code'].nunique()} 銘柄・{ndays} 営業日、1 日あたり全手法で平均 {len(df) / ndays:.1f} 回（滑り片道 {SLIPPAGE * 100:.1f}%）")
     print(f"\n■ 作ったあとの本当の試験（{DESIGNED_ON} より後）: 合格の判断はこちらで、1 手法 30 回以上たまってから")
     print(table(after).to_string() if not after.empty else "まだありません")
     print(f"\n■ 参考: 作る前のデータ（〜{DESIGNED_ON}。ここで良くても、まぐれの可能性あり）")
@@ -339,7 +351,7 @@ def main() -> None:
             side = "買" if t.side > 0 else "売"
             print(f"  {t.time} {t.code} {t.strategy} {side} {t.entry:,.1f}→{t.exit:,.1f} {t.pnl_pct:+.2f}% {t.reason}")
     (DATA_DIR / "paper").mkdir(parents=True, exist_ok=True)
-    df.to_csv(DATA_DIR / "paper" / "intraday_lab.csv", index=False, encoding="utf-8")
+    df.to_csv(DATA_DIR / "paper" / ("intraday_lab.csv" if TF == 1 else f"intraday_lab_{TF}m.csv"), index=False, encoding="utf-8")
 
 
 if __name__ == "__main__":

@@ -46,9 +46,9 @@ def daily_from_minute(m: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def load_minute(code: str, data_dir: Path = DATA_DIR) -> pd.DataFrame:
-    """1 分足。バーの時刻は RSS の表記どおり（足の開始時刻）として扱う。"""
-    df = pd.read_csv(data_dir / "minute" / f"{code}.csv", dtype=str)
+def load_minute(code: str, data_dir: Path = DATA_DIR, folder: str = "minute") -> pd.DataFrame:
+    """分足（folder: minute=1 分足、min5=5 分足、min15=15 分足）。バーの時刻は RSS の表記どおり（足の開始時刻）として扱う。"""
+    df = pd.read_csv(data_dir / folder / f"{code}.csv", dtype=str)
     date = df["日付"].str.replace("/", "-").str[:10]
     time = df["時刻"].str.slice(0, 5)
     df.index = pd.to_datetime(date + " " + time)
