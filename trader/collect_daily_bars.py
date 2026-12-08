@@ -1,6 +1,10 @@
 """RSS の RssChartPast で日足（最大 3000 本、約 12 年分）を取得し、data/daily/<コード>.csv に保存する。
 
-使い方: python collect_daily_bars.py   （発注は一切行いません）
+使い方（発注は一切行いません）:
+    python collect_daily_bars.py            # 対象銘柄の日足（約 12 年）
+    python collect_daily_bars.py --screen   # 選別で条件を満たした銘柄（reports/screen.csv）の直近 10 日を data/screen に足す
+
+RssChartPast は前日までしか返さないので、当日の足は RssChart の日足（"D"）で取って足す。
 """
 
 from __future__ import annotations
@@ -31,10 +35,43 @@ def main() -> None:
                 print(f"{code}: 取得できず（スキップ）")
                 continue
             added = append_csv(DATA_DIR / "daily" / f"{code.split('.')[0]}.csv", bars, keys=("日付",))
+            added += append_today(book, code, DATA_DIR / "daily")
             print(f"{code}: 日足 {len(bars)} 本取得、{added} 本を追加")
     finally:
         book.close()
 
 
+def append_today(book, code: str, folder, n: int = 10, sheet: str | None = None) -> int:
+    """RssChart の日足で直近 n 日（当日を含む）を取って足す。"""
+    try:
+        bars = fetch_table(book, sheet or "T_" + code.replace(".", "_"), f'RssChart({{h}},"{code}","D",{n})')
+    except TimeoutError:
+        return 0
+    return append_csv(folder / f"{code.split('.')[0]}.csv", bars, keys=("日付",))
+
+
+def screen_recent() -> None:
+    import pandas as pd
+
+    from config import SCREEN_CSV
+
+    if not SCREEN_CSV.exists():
+        print("reports/screen.csv がありません（screen_universe.py を先に実行）")
+        return
+    codes = pd.read_csv(SCREEN_CSV, dtype=str)["code"].str.strip().tolist()
+    book = xw.Book()
+    total = 0
+    try:
+        for i, code in enumerate(codes, 1):
+            total += append_today(book, f"{code}.T", DATA_DIR / "screen", 10, sheet="T_SCREEN")
+            if i % 50 == 0:
+                print(f"{i}/{len(codes)} 銘柄")
+    finally:
+        book.close()
+    print(f"選別銘柄 {len(codes)} 銘柄の直近日足を更新（{total} 本を追加）")
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+
+    screen_recent() if "--screen" in sys.argv else main()

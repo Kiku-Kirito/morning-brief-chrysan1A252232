@@ -55,6 +55,7 @@ if (-not (Test-Path "reports\screen.csv")) {
 
 $steps = @(
     @("日足の取得", "collect_daily_bars.py"),
+    @("選別銘柄（約 200）の直近日足の更新", "collect_daily_bars.py --screen"),
     @("1分足の取得", "collect_minute_bars.py"),
     @("5分足の取得（約50営業日分）", "collect_minute_bars.py 5M"),
     @("15分足の取得（約150営業日分）", "collect_minute_bars.py 15M"),

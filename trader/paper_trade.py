@@ -38,6 +38,11 @@ PANIC_GAP = -0.02
 PANIC_STOP = 0.03
 CAPITAL = 1_000_000
 # 同時に持つ数の上限。同じ日に同じ材料（前夜の米国）で一斉に動くので、増やしすぎると実質ひとつの大きな賭けになる
+# 幅広い銘柄（選別で条件を満たした約 200 銘柄、data/screen）で使う 2 手法。TOPIX500 の 1 年で PF 1.2 前後
+GAPDOWN = -0.03  # 寄りで -3% 以上の窓下げ → 寄りで買い、引けで手仕舞い
+GAPDOWN_STOP = 0.03
+EXHAUST = 0.05  # 前日 +5% 以上 → 翌日寄りで売り（空売り）、引けで買い戻し
+EXHAUST_STOP = 0.03
 MAX_POSITIONS = 5
 MAX_POSITIONS_PER_SECTOR = 2
 
@@ -85,11 +90,54 @@ def make_signals(date: dt.date | None = None) -> list[dict]:
                         "reason": f"25日線から {dev * 100:.1f}%", "trigger": round(prev_close * (1 + PANIC_GAP), 1),
                         "priority": 1 + abs(dev),
                         "prev_close": prev_close, "stop_pct": PANIC_STOP})
+    out += broad_signals(date, {s["code"] for s in out if s["strategy"] == "panic"})
     return limit_positions(out)
+
+
+def load_any(code: str) -> pd.DataFrame:
+    """対象銘柄は data/daily（当日分は 1 分足で補う）、それ以外は data/screen から読む。"""
+    from daily_strategies import load_daily_any
+
+    if (DATA_DIR / "daily" / f"{code}.csv").exists():
+        return load_daily(code)
+    return load_daily_any(code, DATA_DIR, "screen")
+
+
+def broad_signals(date: pd.Timestamp, skip: set[str]) -> list[dict]:
+    """選別銘柄（data/screen）で、窓下げの買いと大陽線翌日の売りを出す。"""
+    from config import SCREEN_CSV
+
+    if not SCREEN_CSV.exists():
+        return []
+    screen = pd.read_csv(SCREEN_CSV, dtype=str)
+    sectors = dict(zip(screen["code"].str.strip(), screen["sector"].fillna("")))
+    out = []
+    for code, sector in sectors.items():
+        SECTORS.setdefault(code, sector)
+        try:
+            d = load_any(code)
+        except FileNotFoundError:
+            continue
+        d = d[d.index < date]
+        if len(d) < 3 or (date - d.index[-1]).days > 5:  # 古いデータでは出さない
+            continue
+        prev_close, chg = d["close"].iloc[-1], d["close"].iloc[-1] / d["close"].iloc[-2] - 1
+        base = {"date": date.strftime("%Y-%m-%d"), "code": code, "prev_close": prev_close}
+        if code not in skip:
+            out.append({**base, "strategy": "gapdown", "side": 1, "reason": "寄りで -3% 以上の窓下げなら",
+                        "trigger": round(prev_close * (1 + GAPDOWN), 1), "priority": 0.9, "stop_pct": GAPDOWN_STOP,
+                        "conditional": True})
+        if chg >= EXHAUST:
+            out.append({**base, "strategy": "exhaust", "side": -1, "reason": f"前日 {chg * 100:+.1f}% の大陽線",
+                        "trigger": None, "priority": 0.5 + chg, "stop_pct": EXHAUST_STOP})
+    return out
 
 
 def limit_positions(sigs: list[dict]) -> list[dict]:
     """優先度の高い順（急落後の反発 → 米国との相関が強い順）に、上限まで残す。"""
+    # 窓下げの買いは寄りの値段次第で、ほとんどは成立しない。上限に数えず全部記録し、付け合わせのときに上限をかける
+    cond = [{k: v for k, v in s.items() if k != "priority"} for s in sigs if s.get("conditional")]
+    sigs = [s for s in sigs if not s.get("conditional")]
     kept, per_sector = [], {}
     for s in sorted(sigs, key=lambda x: -x["priority"]):
         sector = SECTORS.get(s["code"], "")
@@ -99,7 +147,7 @@ def limit_positions(sigs: list[dict]) -> list[dict]:
         per_sector[sector] = per_sector.get(sector, 0) + 1
     if len(kept) < len(sigs):
         print(f"（同時に持つ数の上限で {len(sigs) - len(kept)} 件を見送り）")
-    return kept
+    return kept + cond
 
 
 def settle_one(sig: dict, bar: pd.Series) -> dict | None:
@@ -126,7 +174,12 @@ def cmd_signals() -> None:
     print(f"■ 今日のシグナル（{dt.date.today()}、発注はしません）")
     if not sigs:
         print("なし（前夜の米国市場の動きが小さく、急落銘柄もありません）")
+    n_cond = sum(1 for s in sigs if s.get("conditional"))
+    if n_cond:
+        print(f"- 窓下げの買い：選別銘柄 {n_cond} 銘柄を監視（寄りで -3% 以上下げて始まったものを、上限 {MAX_POSITIONS} 銘柄まで記録）")
     for s in sigs:
+        if s.get("conditional"):
+            continue
         what = "買い" if s["side"] > 0 else "売り"
         cond = f"／寄りが {s['trigger']:,.1f} 円以下なら" if s["trigger"] else ""
         print(f"- {s['code']} {s['strategy']}：寄りで{what}{cond}（{s['reason']}、損切り {s['stop_pct'] * 100:.0f}%、引けで手仕舞い）")
@@ -138,22 +191,36 @@ def cmd_settle(date: str | None = None) -> None:
         print("今日のシグナルの記録がありません（朝の実行が動かなかった可能性があります）")
         return
     sigs = json.loads(path.read_text(encoding="utf-8"))
-    rows = []
+    rows, gapdowns = [], []
     for s in sigs:
-        d = load_daily(s["code"])
+        try:
+            d = load_any(s["code"])
+        except FileNotFoundError:
+            continue
         day = pd.Timestamp(s["date"])
         if day not in d.index:
-            print(f"{s['code']}: 今日の日足がまだありません")
+            if not s.get("conditional"):
+                print(f"{s['code']}: 今日の日足がまだありません")
             continue
         r = settle_one(s, d.loc[day])
+        if s.get("conditional"):
+            if r["entered"]:
+                gapdowns.append((d.loc[day, "open"] / s["prev_close"] - 1, r))
+            continue
         rows.append(r)
+    # 窓下げの買いは、残りの枠の分だけ、下げの大きい順に入ったことにする
+    room = max(0, MAX_POSITIONS - sum(1 for r in rows if r["entered"]))
+    rows += [r for _, r in sorted(gapdowns, key=lambda x: x[0])[:room]]
+    if len(gapdowns) > room:
+        print(f"（窓下げの買いは {len(gapdowns)} 銘柄が成立、枠の {room} 銘柄だけ記録）")
+    for r in rows:
         extra = f"、100株で1回の最大損失は資金の {r['risk_pct']}%" if r.get("risk_pct") else ""
         print(f"- {r['code']} {r['strategy']}: {r['exit']} {r['pnl_pct']:+.2f}%（{r['pnl_yen']:+,} 円{extra}）")
     if not rows:
         print("今日のシグナルはありませんでした")
         return
     ledger = PAPER / "ledger.csv"
-    df = pd.DataFrame(rows)
+    df = pd.DataFrame(rows).drop(columns=["conditional"], errors="ignore")
     if ledger.exists():
         old = pd.read_csv(ledger, dtype=str)
         done = set(zip(old["date"], old["code"], old["strategy"]))
@@ -162,7 +229,8 @@ def cmd_settle(date: str | None = None) -> None:
             print("この日の分はすでに記録済みです")
             cmd_summary()
             return
-    df.to_csv(ledger, mode="a", header=not ledger.exists(), index=False, encoding="utf-8")
+        df = pd.concat([old, df.astype(str)], ignore_index=True)
+    df.to_csv(ledger, index=False, encoding="utf-8")
     cmd_summary()
 
 
