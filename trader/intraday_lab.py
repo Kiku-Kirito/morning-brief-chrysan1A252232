@@ -321,7 +321,9 @@ def table(df: pd.DataFrame) -> pd.DataFrame:
             "PF": round(w.pnl_pct.sum() / -l.pnl_pct.sum(), 2) if l.pnl_pct.sum() < 0 else np.inf,
             "合計円(100株)": int(g.pnl_yen.sum()),
         })
-    return df.groupby("strategy").apply(stats).sort_values("平均%", ascending=False)
+    t = df.groupby("strategy").apply(stats).sort_values("平均%", ascending=False)
+    t["注意"] = ["回数不足" if n < 100 else ("要確認（良すぎる）" if p > 3 else "") for n, p in zip(t["回数"], t["PF"])]
+    return t
 
 
 def main() -> None:

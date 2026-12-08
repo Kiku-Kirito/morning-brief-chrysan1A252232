@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import os
 import time
 from pathlib import Path
 
 import pandas as pd
 
-DATA_DIR = Path(__file__).parent / "data"
+# 検査（sanity_check.py）では環境変数で疑似データの場所に差し替える
+DATA_DIR = Path(os.environ.get("TRADER_DATA_DIR") or Path(__file__).parent / "data")
 
 # RssChart / RssChartPast に渡す見出し。RSS 関数マニュアルの項目名と一致させる。
 HEADERS = ["日付", "時刻", "始値", "高値", "安値", "終値", "出来高"]

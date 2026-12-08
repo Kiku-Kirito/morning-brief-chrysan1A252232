@@ -123,6 +123,15 @@ STRATEGIES = {
 }
 
 
+def caution(pf, n) -> str:
+    """良すぎる・少なすぎる結果に印を付ける。PF 3 超はまず計算の誤りを疑う。"""
+    if n is None or n < 100:
+        return "回数不足"
+    if pf is not None and pf > 3:
+        return "要確認（良すぎる）"
+    return ""
+
+
 def stats(r: pd.Series) -> dict:
     if r.empty:
         return {"回数": 0}
@@ -205,7 +214,9 @@ def main() -> None:
     pd.set_option("display.width", 220)
     print(f"■ 日足の手法ラボ（{a.dir}、滑り片道 {SLIPPAGE * 100:.1f}%、寄り→大引け）")
     print("  合格の目安: 回数 100 以上、全体 PF 1.2 以上、前半・後半どちらも PF 1.1 以上")
-    print(pd.DataFrame(rows).sort_values("PF", ascending=False).to_string(index=False))
+    t = pd.DataFrame(rows).sort_values("PF", ascending=False)
+    t["注意"] = [caution(r.get("PF"), r.get("回数", 0)) for r in t.to_dict("records")]
+    print(t.to_string(index=False))
     if years:
         print("\n■ 年別の PF（毎年安定しているか）")
         print(pd.DataFrame(years).T.to_string())
