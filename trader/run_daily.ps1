@@ -25,7 +25,7 @@ if ($Register) {
 
 $base = "https://raw.githubusercontent.com/Kiku-Kirito/morning-brief-chrysan1A252232/claude/project-thread-2jm203/trader"
 $files = @("rss.py", "loader.py", "config.py", "collect_daily_bars.py", "collect_minute_bars.py",
-           "analyze_habits.py", "backtest.py", "screen_universe.py", "fetch_us_data.py", "intraday_lab.py", "market_regime.py",
+           "analyze_habits.py", "backtest.py", "screen_universe.py", "fetch_us_data.py", "intraday_lab.py", "market_regime.py", "daily_lab.py",
            "daily_strategies.py", "disclosure_scorer.py", "paper_trade.py", "run_daily.ps1", "run_morning.ps1")
 if (-not $NoUpdate -and -not $SelfUpdated) {
     # まずこのスクリプト自身を最新にして、最新版で最初からやり直す（新しいファイルや手順もその日から反映される）
@@ -68,6 +68,8 @@ $steps = @(
     @("手法ラボ（ザラ場の 8 手法をまとめてペーパー検証、発注なし）", "intraday_lab.py"),
     @("手法ラボ・5分足（約50営業日分で同じ手法を検証）", "intraday_lab.py --tf 5"),
     @("手法ラボ・15分足（約150営業日分。相場が違う時期でも勝てるか）", "intraday_lab.py --tf 15"),
+    @("日足の手法ラボ（20 銘柄・12 年）", "daily_lab.py"),
+    @("日足の手法ラボ（約 500 銘柄・1 年）", "daily_lab.py --dir screen"),
     @("地合い別の成績（守り・普通・攻めの日で手法の成績がどう違うか）", "market_regime.py backtest")
 )
 foreach ($s in $steps) {
