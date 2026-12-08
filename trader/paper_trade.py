@@ -25,7 +25,7 @@ import json
 import numpy as np
 import pandas as pd
 
-from config import SYMBOLS
+from config import SECTORS, SYMBOLS
 from daily_strategies import MIN_CORR, SLIPPAGE, US_FACTORS, align_overnight, load_us
 from loader import load_daily
 from rss import DATA_DIR
@@ -37,6 +37,9 @@ PANIC_DEVIATION = -0.10
 PANIC_GAP = -0.02
 PANIC_STOP = 0.03
 CAPITAL = 1_000_000
+# 同時に持つ数の上限。同じ日に同じ材料（前夜の米国）で一斉に動くので、増やしすぎると実質ひとつの大きな賭けになる
+MAX_POSITIONS = 5
+MAX_POSITIONS_PER_SECTOR = 2
 
 
 def today() -> str:
@@ -71,6 +74,7 @@ def make_signals(date: dt.date | None = None) -> list[dict]:
                 side = int(np.sign(r) * np.sign(best_c))
                 out.append({"date": date.strftime("%Y-%m-%d"), "code": code, "strategy": "overnight", "side": side,
                             "reason": f"前夜の{best} {r * 100:+.1f}%（相関 {best_c:+.2f}）", "trigger": None,
+                            "priority": abs(best_c),
                             "prev_close": prev_close, "stop_pct": OVERNIGHT_STOP})
 
         # panic: 寄りの値段次第の条件付き
@@ -79,8 +83,23 @@ def make_signals(date: dt.date | None = None) -> list[dict]:
         if dev <= PANIC_DEVIATION:
             out.append({"date": date.strftime("%Y-%m-%d"), "code": code, "strategy": "panic", "side": 1,
                         "reason": f"25日線から {dev * 100:.1f}%", "trigger": round(prev_close * (1 + PANIC_GAP), 1),
+                        "priority": 1 + abs(dev),
                         "prev_close": prev_close, "stop_pct": PANIC_STOP})
-    return out
+    return limit_positions(out)
+
+
+def limit_positions(sigs: list[dict]) -> list[dict]:
+    """優先度の高い順（急落後の反発 → 米国との相関が強い順）に、上限まで残す。"""
+    kept, per_sector = [], {}
+    for s in sorted(sigs, key=lambda x: -x["priority"]):
+        sector = SECTORS.get(s["code"], "")
+        if len(kept) >= MAX_POSITIONS or per_sector.get(sector, 0) >= MAX_POSITIONS_PER_SECTOR:
+            continue
+        kept.append({k: v for k, v in s.items() if k != "priority"})
+        per_sector[sector] = per_sector.get(sector, 0) + 1
+    if len(kept) < len(sigs):
+        print(f"（同時に持つ数の上限で {len(sigs) - len(kept)} 件を見送り）")
+    return kept
 
 
 def settle_one(sig: dict, bar: pd.Series) -> dict | None:

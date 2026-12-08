@@ -27,6 +27,7 @@ MAX_LOT_YEN = 1_500_000  # 100 株の代金の上限（資金 100 万円・信�
 MIN_RANGE = 0.02  # 日中値幅の中央値の下限（2%）。動かない銘柄ではデイトレの利益が出ない
 LOOKBACK = 60
 REPORT = Path(__file__).parent / "reports" / "screen.md"
+REPORT_CSV = Path(__file__).parent / "reports" / "screen.csv"  # 条件を満たした全銘柄（config.py が使う）
 
 
 def universe(path_or_url: str = JPX_LIST_URL) -> pd.DataFrame:
@@ -119,10 +120,27 @@ def report(ranked: pd.DataFrame, total: int, top: int = 30) -> str:
     return "\n".join(lines) + "\n"
 
 
-def main() -> None:
+def load_cached(codes: list[str]) -> dict[str, pd.DataFrame]:
+    from loader import RENAME
+
+    out = {}
+    for code in codes:
+        f = DATA_DIR / "screen" / f"{code}.csv"
+        if not f.exists():
+            continue
+        d = pd.read_csv(f, dtype=str)
+        d.index = pd.to_datetime(d["日付"].str.replace("/", "-").str[:10])
+        d = d.rename(columns=RENAME).sort_index()
+        for c in RENAME.values():
+            d[c] = pd.to_numeric(d[c], errors="coerce")
+        out[code] = d.dropna(subset=list(RENAME.values()))
+    return out
+
+
+def main(cached: bool = False) -> None:
     uni = universe()
     print(f"TOPIX500: {len(uni)} 銘柄")
-    data = fetch_all(uni["code"].tolist())
+    data = load_cached(uni["code"].tolist()) if cached else fetch_all(uni["code"].tolist())
     rows = []
     for _, u in uni.iterrows():
         d = data.get(u["code"])
@@ -133,8 +151,11 @@ def main() -> None:
     text = report(ranked, len(uni))
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     REPORT.write_text(text, encoding="utf-8")
+    ranked.to_csv(REPORT_CSV, index=False, encoding="utf-8")
     print(text)
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    main(cached="--cached" in sys.argv)

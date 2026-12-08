@@ -37,6 +37,14 @@ New-Item -ItemType Directory -Force reports | Out-Null
 $report = "reports\daily_{0}.txt" -f (Get-Date -Format "yyyyMMdd")
 "=== 実行日時 $(Get-Date -Format 'yyyy-MM-dd HH:mm') ===" | Out-File $report -Encoding utf8
 
+# 対象銘柄の候補表（reports\screen.csv）がなければ、前回取った日足で作る。config.py がここから銘柄を足す
+if (-not (Test-Path "reports\screen.csv")) {
+    Write-Host "▶ 銘柄候補表の作成"
+    "`n===== 銘柄候補表の作成 =====" | Out-File $report -Append -Encoding utf8
+    python screen_universe.py --cached 2>&1 | Out-String | Out-File $report -Append -Encoding utf8
+}
+"`n対象銘柄: $(python -c "import config; print(len(config.SYMBOLS), ' '.join(config.SECTORS))")" | Out-File $report -Append -Encoding utf8
+
 $steps = @(
     @("日足の取得", "collect_daily_bars.py"),
     @("1分足の取得", "collect_minute_bars.py"),
