@@ -132,6 +132,11 @@ def cmd_backtest() -> None:
     import daily_strategies as ds
 
     pd.set_option("display.width", 200)
+    if (US / "NIKKEI.csv").exists():
+        days = _close("NIKKEI").index[-2500:]
+        share = features(days)["地合い"].value_counts(normalize=True).mul(100).round(1)
+        print("■ 直近約 10 年の全営業日に占める割合（%）: " + "、".join(f"{k} {v}" for k, v in share.items()))
+        print("  （手法の取引日は荒れた日に偏るので、手法別の表では守りの割合が高く出ます）")
     for name, fn in (("前夜の米国市場からの寄り付き戦略", ds.overnight), ("急落日の反発", ds.panic)):
         rets = _returns(fn)
         if rets.empty:
