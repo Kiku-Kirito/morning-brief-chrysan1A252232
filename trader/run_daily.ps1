@@ -26,7 +26,7 @@ if ($Register) {
 $base = "https://raw.githubusercontent.com/Kiku-Kirito/morning-brief-chrysan1A252232/claude/project-thread-2jm203/trader"
 $files = @("rss.py", "loader.py", "config.py", "collect_daily_bars.py", "collect_minute_bars.py",
            "analyze_habits.py", "backtest.py", "screen_universe.py", "fetch_us_data.py",
-           "daily_strategies.py", "disclosure_scorer.py", "run_daily.ps1")
+           "daily_strategies.py", "disclosure_scorer.py", "paper_trade.py", "run_daily.ps1", "run_morning.ps1")
 if (-not $NoUpdate) {
     foreach ($f in $files) {
         try { Invoke-WebRequest "$base/$f" -OutFile $f -UseBasicParsing } catch { Write-Host "更新できず: $f" }
@@ -41,6 +41,7 @@ $steps = @(
     @("日足の取得", "collect_daily_bars.py"),
     @("1分足の取得", "collect_minute_bars.py"),
     @("米国データの取得", "fetch_us_data.py"),
+    @("ペーパートレードの答え合わせ（発注なし）", "paper_trade.py settle"),
     @("銘柄の癖", "analyze_habits.py"),
     @("前夜の米国市場からの寄り付き戦略", "daily_strategies.py overnight"),
     @("急落日の反発（12年分・対象銘柄）", "daily_strategies.py panic"),
