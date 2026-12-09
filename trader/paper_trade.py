@@ -138,16 +138,18 @@ def limit_positions(sigs: list[dict]) -> list[dict]:
     # 窓下げの買いは寄りの値段次第で、ほとんどは成立しない。上限に数えず全部記録し、付け合わせのときに上限をかける
     cond = [{k: v for k, v in s.items() if k != "priority"} for s in sigs if s.get("conditional")]
     sigs = [s for s in sigs if not s.get("conditional")]
-    kept, per_sector = [], {}
+    kept, per_sector, shadow = [], {}, []
     for s in sorted(sigs, key=lambda x: -x["priority"]):
         sector = SECTORS.get(s["code"], "")
         if len(kept) >= MAX_POSITIONS or per_sector.get(sector, 0) >= MAX_POSITIONS_PER_SECTOR:
+            # 見送ったものも「影の記録」として残し、入っていたらどうだったかを学ぶ
+            shadow.append({**{k: v for k, v in s.items() if k != "priority"}, "shadow": True})
             continue
         kept.append({k: v for k, v in s.items() if k != "priority"})
         per_sector[sector] = per_sector.get(sector, 0) + 1
     if len(kept) < len(sigs):
-        print(f"（同時に持つ数の上限で {len(sigs) - len(kept)} 件を見送り）")
-    return kept + cond
+        print(f"（同時に持つ数の上限で {len(sigs) - len(kept)} 件を見送り。影の記録として付け合わせます）")
+    return kept + cond + shadow
 
 
 def settle_one(sig: dict, bar: pd.Series) -> dict | None:
@@ -209,8 +211,9 @@ def cmd_settle(date: str | None = None) -> None:
             continue
         rows.append(r)
     # 窓下げの買いは、残りの枠の分だけ、下げの大きい順に入ったことにする
-    room = max(0, MAX_POSITIONS - sum(1 for r in rows if r["entered"]))
-    rows += [r for _, r in sorted(gapdowns, key=lambda x: x[0])[:room]]
+    room = max(0, MAX_POSITIONS - sum(1 for r in rows if r["entered"] and not r.get("shadow")))
+    ranked = [r for _, r in sorted(gapdowns, key=lambda x: x[0])]
+    rows += ranked[:room] + [{**r, "shadow": True} for r in ranked[room:]]
     if len(gapdowns) > room:
         print(f"（窓下げの買いは {len(gapdowns)} 銘柄が成立、枠の {room} 銘柄だけ記録）")
     scores = news_scores(rows[0]["date"]) if rows else {}
@@ -226,6 +229,8 @@ def cmd_settle(date: str | None = None) -> None:
         r["news_score"] = sc if sc is not None else 0
         r["news_align"] = "なし" if not sc else ("順" if sc * r["side"] > 0 else "逆")
     for r in rows:
+        r["shadow"] = bool(r.get("shadow", False))
+    for r in [r for r in rows if not r["shadow"]]:
         extra = f"、100株で1回の最大損失は資金の {r['risk_pct']}%" if r.get("risk_pct") else ""
         print(f"- {r['code']} {r['strategy']}: {r['exit']} {r['pnl_pct']:+.2f}%（{r['pnl_yen']:+,} 円{extra}）")
     if not rows:
@@ -271,6 +276,8 @@ def cmd_summary() -> None:
         return
     df = pd.read_csv(ledger)
     df = df[df["entered"] == True]  # noqa: E712
+    shadow = df[df["shadow"] == True] if "shadow" in df.columns else df.iloc[0:0]  # noqa: E712
+    df = df[df["shadow"] != True] if "shadow" in df.columns else df  # noqa: E712
     if df.empty:
         print("まだ実際に入ったシグナルがありません")
         return
@@ -279,6 +286,11 @@ def cmd_summary() -> None:
                       "平均%": g.mean().round(3), "合計円": df.groupby("strategy")["pnl_yen"].sum()})
     print("\n■ ペーパートレードの累計（検証の PF 1.2〜1.3 前後に近いかを見る）")
     print(s.to_string())
+    if not shadow.empty:
+        g2 = shadow.groupby("strategy")["pnl_pct"]
+        print("\n■ 影の記録（上限で見送ったシグナル。入っていたらどうだったか）")
+        print(pd.DataFrame({"回数": g2.size(), "勝率%": g2.apply(lambda x: (x > 0).mean() * 100).round(1),
+                            "平均%": g2.mean().round(3)}).to_string())
     if "news_align" in df.columns and df["news_align"].notna().any():
         g = df.groupby("news_align")["pnl_pct"]
         t = pd.DataFrame({"回数": g.size(), "勝率%": g.apply(lambda x: (x > 0).mean() * 100).round(1), "平均%": g.mean().round(3)})
