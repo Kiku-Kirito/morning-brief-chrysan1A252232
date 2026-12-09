@@ -1,0 +1,29 @@
+﻿# 場中（8:55〜15:35）に、集中銘柄の板と歩み値を記録する（読み取り専用。発注は一切しません）。
+# マーケットスピード II にログインし、RSS を「接続中」にしておく必要があります。
+#
+# 手動で実行:   powershell -ExecutionPolicy Bypass -File run_tape.ps1
+# 毎日自動実行: powershell -ExecutionPolicy Bypass -File run_tape.ps1 -Register   （平日 8:50 に登録。スリープからも起こす）
+
+param([switch]$Register)
+
+Set-Location $PSScriptRoot
+$env:PYTHONIOENCODING = "utf-8"
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+
+if ($Register) {
+    $action = New-ScheduledTaskAction -Execute "powershell.exe" `
+        -Argument "-ExecutionPolicy Bypass -File `"$PSCommandPath`"" -WorkingDirectory $PSScriptRoot
+    $trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday, Tuesday, Wednesday, Thursday, Friday -At 08:50
+    $settings = New-ScheduledTaskSettingsSet -WakeToRun -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
+        -ExecutionTimeLimit (New-TimeSpan -Hours 7)
+    Register-ScheduledTask -TaskName "trade_tape" -Action $action -Trigger $trigger -Settings $settings -Force | Out-Null
+    Write-Host "平日 8:50 に自動実行するよう登録しました（タスク名: trade_tape）"
+    exit
+}
+
+$base = "https://raw.githubusercontent.com/Kiku-Kirito/morning-brief-chrysan1A252232/claude/project-thread-2jm203/trader"
+foreach ($f in @("tape_recorder.py", "stock_profile.py", "rss.py", "loader.py", "daily_strategies.py")) {
+    try { Invoke-WebRequest "$base/$f" -OutFile $f -UseBasicParsing } catch { Write-Host "更新できず: $f" }
+}
+New-Item -ItemType Directory -Force reports | Out-Null
+python tape_recorder.py 2>&1 | Out-File ("reports\tape_{0}.txt" -f (Get-Date -Format "yyyyMMdd")) -Encoding utf8
