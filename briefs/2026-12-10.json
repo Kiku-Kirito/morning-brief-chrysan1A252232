@@ -1,0 +1,178 @@
+{
+  "date": "2026-12-10",
+  "generated_at": "2026-12-10T07:43:00+09:00",
+  "headline": "米FRBが0.25%利上げ、日経平均は1%超安の5万9千円台。今日の東京は午後から雨で冷え込む",
+  "weather": {
+    "area": "東京・新宿区周辺",
+    "summary": "曇りのち雨、午後は本降りの時間も",
+    "high": 10,
+    "low": 8,
+    "periods": [
+      {
+        "label": "朝",
+        "time": "6–9時",
+        "weather": "曇り",
+        "icon": "cloud",
+        "temp": 8,
+        "pop": 30
+      },
+      {
+        "label": "昼",
+        "time": "12–15時",
+        "weather": "小雨",
+        "icon": "rain",
+        "temp": 9,
+        "pop": 60
+      },
+      {
+        "label": "夕方",
+        "time": "15–18時",
+        "weather": "弱雨",
+        "icon": "rain",
+        "temp": 7,
+        "pop": 80
+      },
+      {
+        "label": "夜",
+        "time": "18–24時",
+        "weather": "小雨",
+        "icon": "rain",
+        "temp": 7,
+        "pop": 80
+      }
+    ],
+    "advice": "昼ごろから雨になり夜まで続く見込み。傘は必須で、日中も10℃に届かないのでコートとマフラーを。",
+    "source": {
+      "title": "tenki.jp 新宿区の天気",
+      "url": "https://tenki.jp/forecast/3/16/4410/13104/"
+    }
+  },
+  "market": {
+    "as_of": "12/9(水) 終値（日本株）／12/9(水) 現地終値（米株）",
+    "indices": [
+      {
+        "name": "日経平均",
+        "value": 59354.99,
+        "change": -657.34,
+        "change_pct": -1.1
+      },
+      {
+        "name": "TOPIX",
+        "value": 3870.89,
+        "change": -22.35,
+        "change_pct": -0.57
+      },
+      {
+        "name": "S&P500",
+        "value": 7258.07,
+        "change": 0.99,
+        "change_pct": 0.01
+      },
+      {
+        "name": "ナスダック",
+        "value": 24063.38,
+        "change": 37.27,
+        "change_pct": 0.16
+      },
+      {
+        "name": "ダウ",
+        "value": 50735.17,
+        "change": -3.63,
+        "change_pct": -0.01
+      }
+    ],
+    "fx": [
+      {
+        "name": "ドル円",
+        "value": null,
+        "change": null,
+        "change_pct": null
+      }
+    ],
+    "highlights": [
+      "日経平均は先端半導体の中国流出疑惑でAI関連への警戒が強まり反落。東京エレクトロンが8%安、半導体株指数は4%超下げた。",
+      "FOMCは0.25%の利上げ（4.00〜4.25%）。2027年末の金利見通しは市場予想より高く、今後の追加利上げも意識された。",
+      "米株はFOMC直後にダウが一時500ドル超下げたが、終盤に戻して三指数ともほぼ横ばい。ドル円は朝の東京で161円台（具体値は未確認）。"
+    ],
+    "today": [
+      "終日 日銀の12月利上げ（17〜18日会合）を控え、金融政策の観測報道に注目",
+      "終日 セミコンジャパン開催中（11日まで）",
+      "終日 米FOMC後の為替・金利の反応と、日経平均先物（60,000円台回復示唆）の動きを確認"
+    ],
+    "sources": [
+      {
+        "title": "日本経済新聞 マーケット",
+        "url": "https://www.nikkei.com/markets/"
+      },
+      {
+        "title": "株探 米国株概況",
+        "url": "https://s.kabutan.jp/news/n202612100104/"
+      },
+      {
+        "title": "デイリースポーツ 東証終値",
+        "url": "https://www.daily.co.jp/society/economics/2026/12/09/0021119259.shtml"
+      }
+    ]
+  },
+  "news": [
+    {
+      "category": "海外",
+      "title": "米FRBが0.25%利上げ 今年2回目",
+      "summary": "FOMCは政策金利を年4.00〜4.25%に引き上げた。利上げは9月以来2会合ぶりで、今年2回目。",
+      "url": "https://news.yahoo.co.jp/pickup/6605653",
+      "source": "朝日新聞"
+    },
+    {
+      "category": "国内社会",
+      "title": "三原則 緊急時の核持ち込み容認へ",
+      "summary": "年末改定予定の国家安全保障戦略の原案で、非核三原則を堅持しつつ、緊急時の核搭載艦の寄港・通過を例外として認める方向。",
+      "url": "https://news.yahoo.co.jp/pickup/6605644",
+      "source": "共同通信"
+    },
+    {
+      "category": "国内経済",
+      "title": "クロマグロ漁獲枠拡大 安くなる?",
+      "summary": "日本のクロマグロ漁獲枠が2027年から拡大されることが国際会議で正式決定。価格への影響に関心が集まる。",
+      "url": "https://news.yahoo.co.jp/pickup/6605634",
+      "source": "TBS NEWS DIG"
+    },
+    {
+      "category": "国内経済",
+      "title": "空港で障害 宅配便など遅れる恐れ",
+      "summary": "羽田など複数空港の搭乗手続きシステム障害で欠航・遅延が発生し、ゆうパックや佐川急便の配達が一部で遅れる見込み。",
+      "url": "https://news.yahoo.co.jp/pickup/6605637",
+      "source": "共同通信"
+    },
+    {
+      "category": "国内社会",
+      "title": "JALとANAのシステム障害が復旧",
+      "summary": "搭乗手続きシステムの障害は復旧したが、運航への影響は続く。委託先のシステム障害が原因と伝えられている。",
+      "url": "https://news.yahoo.co.jp/pickup/6605630",
+      "source": "ANN（テレビ朝日系）"
+    },
+    {
+      "category": "海外",
+      "title": "北ミサイル 2発目は変則軌道か",
+      "summary": "防衛省によると、北朝鮮は東方向へ少なくとも2発の弾道ミサイルを発射。2発目は通常と異なる軌道だった可能性がある。",
+      "url": "https://news.yahoo.co.jp/pickup/6605631",
+      "source": "ANN（テレビ朝日系）"
+    },
+    {
+      "category": "スタートアップ・テック",
+      "title": "AIソフトウェアエンジニアのDevin開発Cognition、評価額780億ドルで30億ドル超を調達",
+      "summary": "9月のシリーズE（評価額480億ドル）から約3カ月で評価額が大きく上昇。Founders Fundなどが主導した。",
+      "url": "https://thebridge.jp/2026/12/cognition-raises-3b-at-78b-valuation",
+      "source": "THE BRIDGE"
+    }
+  ],
+  "trivia": [
+    {
+      "title": "人権デー・世界人権宣言（1948年）",
+      "body": "1948年12月10日、国連総会が世界人権宣言を採択した。これにちなみ、毎年12月10日は国連の「人権デー」とされる。"
+    },
+    {
+      "title": "ノーベル賞授賞式の日",
+      "body": "ノーベル賞の授賞式は、創設者アルフレッド・ノーベルの命日である12月10日にストックホルム（平和賞はオスロ）で行われる。"
+    }
+  ]
+}
