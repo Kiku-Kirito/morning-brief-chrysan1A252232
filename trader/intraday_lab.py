@@ -29,6 +29,8 @@ from loader import codes, load_daily, load_minute
 from rss import DATA_DIR
 
 DESIGNED_ON = dt.date(2026, 12, 8)
+# 後から足した手法は、足した日より後だけを本当の試験として数える
+DESIGNED = {"大陽線続伸": dt.date(2026, 12, 9), "影:30分急落売り": dt.date(2026, 12, 9), "影:窓下げ続落売り": dt.date(2026, 12, 9)}
 SLIPPAGE = 0.001
 SHARES = 100
 EXIT_TIME = dt.time(15, 24)
@@ -271,6 +273,59 @@ def close_trend(code, day, bars, ctx):
     return []
 
 
+# ---- 12/09 追加: 勢いに乗る手法（反動の手法が負ける日に勝つ性格） -------------------
+# 15 分足 91 日・5 分足 31 日の事前検証（往復 0.2%）: 大陽線続伸 PF 1.34 / 1.52（前半・後半とも 1 超）。
+# 下げに乗る 2 つは PF は高いが 7〜9 月はトントン以下で、下げ相場に頼っている恐れ → 「影:」として記録だけ。
+
+def _until(day, bars, t):
+    return bars[bars.index < dt.datetime.combine(day, t)]
+
+
+def strong_follow(code, day, bars, ctx):
+    """前日 +5% 以上の大陽線 → 9:30 以降に、寄り後 30 分の高値を終値で上抜けたら買い。損切り 2%、大引けで手仕舞い。"""
+    if ctx.get("prev_chg") is None or ctx["prev_chg"] < 0.05:
+        return []
+    early = _until(day, bars, dt.time(9, 30))
+    if len(early) < n(20):
+        return []
+    hi = early["high"].max()
+    c = bars["close"]
+
+    def sig(i):
+        if bars.index[i].time() < dt.time(9, 30) or c.iloc[i] <= hi:
+            return None
+        nxt = bars["open"].iloc[i + 1] if i + 1 < len(bars) else c.iloc[i]
+        return 1, nxt * 0.98, nxt * 100, "大陽線の翌日に 30 分高値を上抜け"
+    return loop("大陽線続伸", code, day, bars, sig, start=dt.time(9, 30))[:1]
+
+
+def _short_at_930(name, reason):
+    def run(code, day, bars, ctx, cond):
+        early = _until(day, bars, dt.time(9, 30))
+        if len(early) < n(20) or not cond(early, ctx):
+            return []
+        i = len(early) - 1
+        nxt = bars["open"].iloc[i + 1] if i + 1 < len(bars) else early["close"].iloc[-1]
+        return [t for t in [fill(name, code, day, bars, i, -1, nxt * 1.02, nxt * 0.01, reason)[0]] if t]
+    return run
+
+
+def drop_follow(code, day, bars, ctx):
+    """寄り後 30 分で -2% 以上下げたら 9:30 に売り（影の記録のみ）。"""
+    f = _short_at_930("影:30分急落売り", "寄り後 30 分で -2% 以上")
+    return f(code, day, bars, ctx, lambda e, c: e["close"].iloc[-1] / e["open"].iloc[0] - 1 <= -0.02)
+
+
+def gapdown_follow(code, day, bars, ctx):
+    """-2% 以上の窓下げで始まり、9:30 時点でも寄りより下なら売り（影の記録のみ）。"""
+    f = _short_at_930("影:窓下げ続落売り", "窓下げからさらに下げ")
+
+    def cond(e, c):
+        pc = c.get("prev_close")
+        return pc is not None and e["open"].iloc[0] / pc - 1 <= -0.02 and e["close"].iloc[-1] < e["open"].iloc[0]
+    return f(code, day, bars, ctx, cond)
+
+
 STRATEGIES = {
     "orb15": orb(15),
     "orb30": orb(30),
@@ -280,6 +335,9 @@ STRATEGIES = {
     "後場ブレイク": afternoon_break,
     "VWAP乖離戻り": vwap_band_revert,
     "引けの流れ": close_trend,
+    "大陽線続伸": strong_follow,
+    "影:30分急落売り": drop_follow,
+    "影:窓下げ続落売り": gapdown_follow,
 }
 
 
@@ -301,7 +359,11 @@ def run_all() -> pd.DataFrame:
                 continue
             prev = closes[closes.index < pd.Timestamp(day)]
             prev_close = prev.iloc[-1] if len(prev) else (m[m.index.date == days[k - 1]]["close"].iloc[-1] if k else None)
-            ctx = {"prev_close": prev_close}
+            # 前日の騰落率は、日足の前日と前々日がそろっていて、前日が本当に直前の取引日のときだけ使う
+            prev_chg = None
+            if len(prev) >= 2 and (k == 0 or prev.index[-1].date() >= days[k - 1]):
+                prev_chg = prev.iloc[-1] / prev.iloc[-2] - 1
+            ctx = {"prev_close": prev_close, "prev_chg": prev_chg}
             for name, fn in STRATEGIES.items():
                 for t in fn(code, day, bars, ctx):
                     rows.append({**t.__dict__, "pnl_pct": t.pnl_pct, "r": t.r, "pnl_yen": t.pnl_yen})
@@ -338,8 +400,9 @@ def main() -> None:
         print("取引なし（1 分足がまだありません）")
         return
     ndays = df["date"].nunique()
-    before = df[df["date"] <= DESIGNED_ON]
-    after = df[df["date"] > DESIGNED_ON]
+    designed = df["strategy"].map(lambda s: DESIGNED.get(s, DESIGNED_ON))
+    before = df[df["date"] <= designed]
+    after = df[df["date"] > designed]
     print(f"{TF} 分足で検証。対象: {df['code'].nunique()} 銘柄・{ndays} 営業日、1 日あたり全手法で平均 {len(df) / ndays:.1f} 回（滑り片道 {SLIPPAGE * 100:.1f}%）")
     print(f"\n■ 作ったあとの本当の試験（{DESIGNED_ON} より後）: 合格の判断はこちらで、1 手法 30 回以上たまってから")
     print(table(after).to_string() if not after.empty else "まだありません")
