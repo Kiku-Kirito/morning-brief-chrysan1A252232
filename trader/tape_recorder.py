@@ -60,13 +60,24 @@ def read_board(board) -> pd.DataFrame:
     if n == 1:
         values = [values]
     df = pd.DataFrame(values, columns=["コード"] + BOARD_ITEMS)
+    # Excel から読むと 8035 が 8035.0 になるので、設定のコードをそのまま使う
+    df["コード"] = [str(c) for c in FOCUS]
     df.insert(0, "記録時刻", dt.datetime.now().strftime("%H:%M:%S"))
     return df
 
 
+def _is_number(x) -> bool:
+    # RssTickList は見出しの下に「--------」の区切り行を返すので、値段が数値の行だけ残す
+    try:
+        float(x)
+        return True
+    except (TypeError, ValueError):
+        return False
+
+
 def read_ticks(sh) -> pd.DataFrame:
     values = sh.range("A2:C301").value
-    rows = [r for r in values if r and r[0] not in (None, "") and r[2] not in (None, "")]
+    rows = [r for r in values if r and r[0] not in (None, "") and _is_number(r[2])]
     df = pd.DataFrame(rows, columns=TICK_HEADERS)
     df["時刻"] = df["時刻"].astype(str)
     return df
@@ -76,6 +87,7 @@ def append(path, df: pd.DataFrame, keys=None) -> int:
     path.parent.mkdir(parents=True, exist_ok=True)
     if keys and path.exists():
         old = pd.read_csv(path, dtype=str)
+        old = old[~old.iloc[:, 0].astype(str).str.startswith("-")]  # 以前の区切り行を取り除く
         new = df.astype(str)
         # 同じ秒・同じ値段・同じ株数の約定が続くことがあるので、同じ組の「何回目か」まで含めて重複を判定する
         for x in (old, new):
