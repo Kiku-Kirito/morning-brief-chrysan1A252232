@@ -49,8 +49,8 @@ def setup(book):
     for code in FOCUS:
         sh = book.sheets.add(f"TICK_{code}")
         sh.range("A1").value = TICK_HEADERS
-        sh.range("A2").formula = f'=RssTickList(A1:C1,"{code}.T",300)'
         ticks[code] = sh
+        refresh_ticks(sh, code)
     return board, ticks
 
 
@@ -75,11 +75,38 @@ def _is_number(x) -> bool:
         return False
 
 
-def read_ticks(sh) -> pd.DataFrame:
-    values = sh.range("A2:C301").value
+def refresh_ticks(sh, code: str) -> None:
+    """RssTickList は一度データを書き込むと式が値に置き換わり、その後は更新されない（12/09 に確認）。
+    なので毎回、表を消して式を書き直し、新しいデータが入るのを待つ。"""
+    sh.range("A2:C302").clear_contents()
+    sh.range("A2").formula = f'=RssTickList(A1:C1,"{code}.T",300)'
+
+
+def _wait_ticks(sh, timeout: float = 6.0) -> None:
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        if _is_number(sh.range("C3").value) or _is_number(sh.range("C2").value):
+            return
+        time.sleep(0.5)
+
+
+def _fmt_time(x) -> str:
+    """時刻をそろえる。Excel の時刻（0.535… のような 1 日の割合）や time 型を HH:MM:SS にする。"""
+    if isinstance(x, (dt.time, dt.datetime)):
+        return x.strftime("%H:%M:%S")
+    if isinstance(x, float) and 0 <= x < 1:
+        sec = int(round(x * 86400))
+        return f"{sec // 3600:02d}:{sec % 3600 // 60:02d}:{sec % 60:02d}"
+    return str(x).strip()
+
+
+def read_ticks(sh, code: str) -> pd.DataFrame:
+    refresh_ticks(sh, code)
+    _wait_ticks(sh)
+    values = sh.range("A2:C302").value
     rows = [r for r in values if r and r[0] not in (None, "") and _is_number(r[2])]
     df = pd.DataFrame(rows, columns=TICK_HEADERS)
-    df["時刻"] = df["時刻"].astype(str)
+    df["時刻"] = df["時刻"].map(_fmt_time)
     return df
 
 
@@ -88,6 +115,8 @@ def append(path, df: pd.DataFrame, keys=None) -> int:
     if keys and path.exists():
         old = pd.read_csv(path, dtype=str)
         old = old[~old.iloc[:, 0].astype(str).str.startswith("-")]  # 以前の区切り行を取り除く
+        if "時刻" in old.columns:  # 以前の「0.535…」形式の時刻もそろえる
+            old["時刻"] = old["時刻"].map(lambda v: _fmt_time(float(v)) if _is_number(v) and float(v) < 1 else v)
         new = df.astype(str)
         # 同じ秒・同じ値段・同じ株数の約定が続くことがあるので、同じ組の「何回目か」まで含めて重複を判定する
         for x in (old, new):
@@ -117,7 +146,7 @@ def main() -> None:
             t0 = time.time()
             for code, sh in ticks.items():
                 try:
-                    append(DATA_DIR / "ticks" / code / f"{day}.csv", read_ticks(sh), keys=TICK_HEADERS)
+                    append(DATA_DIR / "ticks" / code / f"{day}.csv", read_ticks(sh, code), keys=TICK_HEADERS)
                 except Exception as e:  # 1 回読めなくても止めずに続ける
                     print(f"{code} 歩み値: 読み取り失敗 {e}")
             if t0 - last_board >= BOARD_EVERY:
