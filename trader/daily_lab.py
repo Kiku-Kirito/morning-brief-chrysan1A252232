@@ -10,6 +10,11 @@
 - RSI(2) 押し目: 200 日線より上で、2 日 RSI が 10 未満 → 寄りで買い（上昇相場の短い押し目を拾う）。
 - 3 日続落の反発: 100 日線より上で 3 日続けて下げた → 寄りで買い。
 - 前日大陽線の寄り天: 前日 +5% 以上で引け、当日さらに +1% 以上の窓 → 寄りで売り（買われすぎの反動）。
+（12/09 追加。反動ではない手法。どれも DESIGNED 2026-12-09、ルールは成績を見る前に固定）
+- 新高値の順張り: 前日終値が 60 日の最高値で、前日も上げて引けた → 寄りで買い（強い銘柄はさらに強い）。
+- 新安値の売り: 前日終値が 60 日の最安値で、25 日線より下 → 寄りで売り（弱い銘柄はさらに弱い）。
+- 月替わりの買い: 月の最終営業日と翌月の最初の 3 営業日に、25 日線より上の銘柄を寄りで買う
+  （給料日・月初の資金流入で買われやすいと言われる。営業日の暦は前もって分かるので先読みではない）。
 
 共通ルール:
 - 約定は寄り（逆指値の手法はその値段）＋滑り片道 0.1%。大引けで手仕舞い。
@@ -113,6 +118,30 @@ def exhaustion_short(d):
     return at_open(d, side, 0.03)
 
 
+def new_high_follow(d):
+    c = d["close"]
+    ok = (c >= c.rolling(60).max()) & (c > c.shift(1))
+    return at_open(d, ok.shift(1).fillna(False).astype(int), 0.02)
+
+
+def new_low_short(d):
+    c = d["close"]
+    ok = (c <= c.rolling(60).min()) & (c < c.rolling(25).mean())
+    return at_open(d, -ok.shift(1).fillna(False).astype(int), 0.02)
+
+
+def turn_of_month(d):
+    idx = d.index
+    month = pd.Series(idx.month, index=idx)
+    last = month != month.shift(-1)  # 月の最終営業日（取引所の暦は前もって分かる）
+    first = month != month.shift(1)
+    pos = pd.Series(1, index=idx).groupby([idx.year, idx.month]).cumsum()
+    window = last | (pos <= 3)
+    window.iloc[-1] = False  # データ最終日は翌日の有無が分からないので使わない
+    above = (d["close"] > d["close"].rolling(25).mean()).shift(1).fillna(False)
+    return at_open(d, (window & above).astype(int), 0.03)
+
+
 STRATEGIES = {
     "窓の逆張り": gap_fade,
     "出来高急増の追随": volume_follow,
@@ -120,6 +149,9 @@ STRATEGIES = {
     "RSI(2)押し目": rsi2_dip,
     "3日続落の反発": three_down,
     "前日大陽線の寄り天売り": exhaustion_short,
+    "新高値の順張り": new_high_follow,
+    "新安値の売り": new_low_short,
+    "月替わりの買い": turn_of_month,
 }
 
 
