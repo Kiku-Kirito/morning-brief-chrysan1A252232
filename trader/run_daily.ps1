@@ -72,7 +72,7 @@ $steps = @(
     @("手法ラボ・15分足（約150営業日分。相場が違う時期でも勝てるか）", "intraday_lab.py --tf 15"),
     @("日足の手法ラボ（20 銘柄・12 年）", "daily_lab.py"),
     @("日足の手法ラボ（約 500 銘柄・1 年）", "daily_lab.py --dir screen"),
-    @("集中銘柄のカルテ（8035・5803・9984、reports\profile_コード.md）", "stock_profile.py"),
+    @("集中銘柄のカルテ（8035・6323・5803、reports\profile_コード.md）", "stock_profile.py"),
     @("地合い別の成績（守り・普通・攻めの日で手法の成績がどう違うか）", "market_regime.py backtest")
 )
 foreach ($s in $steps) {

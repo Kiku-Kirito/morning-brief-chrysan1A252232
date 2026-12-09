@@ -33,7 +33,7 @@ from daily_strategies import US_FACTORS, align_overnight, load_us
 from loader import load_daily, load_minute
 from rss import DATA_DIR
 
-FOCUS = ["8035", "5803", "9984"]  # 12 年分の日足があり、売買代金が大きく、業種が違う 3 銘柄（半導体装置・電線・情報通信）
+FOCUS = ["8035", "6323", "5803"]  # 2026-12-09 に Rihito さんが選んだ集中銘柄（12 年の検証で手法の成績がよかった 3 銘柄）
 REPORTS = Path(__file__).parent / "reports"
 MIN_N = 30
 
