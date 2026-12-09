@@ -33,7 +33,7 @@ from daily_strategies import US_FACTORS, align_overnight, load_us
 from loader import load_daily, load_minute
 from rss import DATA_DIR
 
-FOCUS = ["8035", "6323", "5803"]  # 12 年の検証で手法の成績がよく、売買代金が大きい 3 銘柄から始める
+FOCUS = ["8035", "5803", "9984"]  # 12 年分の日足があり、売買代金が大きく、業種が違う 3 銘柄（半導体装置・電線・情報通信）
 REPORTS = Path(__file__).parent / "reports"
 MIN_N = 30
 
