@@ -51,20 +51,50 @@ def today() -> str:
     return dt.date.today().strftime("%Y%m%d")
 
 
+def prev_trading_day(date: pd.Timestamp, core_last: list[pd.Timestamp]) -> pd.Timestamp | None:
+    """前営業日を、銘柄データとは別の情報（日経平均の日付）で決める。
+    銘柄のデータが古いまま止まっていても、それに引きずられないようにするため。"""
+    cal = None
+    path = DATA_DIR / "us" / "NIKKEI.csv"
+    if path.exists():
+        idx = pd.read_csv(path, index_col=0, parse_dates=True).index.normalize()
+        idx = idx[idx < date]
+        if len(idx):
+            cal = idx.max()
+    # 平日の前日（休日は考えない）より前なら、日経平均のデータ自体が古い可能性がある
+    weekday_prev = date - pd.offsets.BDay(1)
+    if cal is not None and cal < weekday_prev - pd.Timedelta(days=4):
+        print(f"注意：日経平均のデータが {cal:%Y-%m-%d} で止まっています。前営業日の判定に使いません")
+        cal = None
+    if cal is None:
+        cal = max(core_last) if core_last else None
+        if cal is not None and cal < weekday_prev - pd.Timedelta(days=4):
+            return None
+    return cal
+
+
 def make_signals(date: dt.date | None = None) -> list[dict]:
     date = pd.Timestamp(date or dt.date.today())
-    us = {n: load_us(n) for n in US_FACTORS if (DATA_DIR / "us" / f"{n}.csv").exists()}
-    out, last_dates = [], []
+    core = {}
     for sym in SYMBOLS:
-        code = sym.split(".")[0]
         try:
-            d = load_daily(code)
+            core[sym.split(".")[0]] = load_daily(sym.split(".")[0])
         except FileNotFoundError:
-            continue
+            pass
+    expected = prev_trading_day(date, [d[d.index < date].index.max() for d in core.values() if (d.index < date).any()])
+    if expected is None:
+        print("前営業日が確かめられないため、今日はシグナルを出しません（データが古い可能性）")
+        return []
+    print(f"前営業日 = {expected:%Y-%m-%d}。この日の日足がそろっている銘柄だけでシグナルを出します")
+    us = {n: load_us(n) for n in US_FACTORS if (DATA_DIR / "us" / f"{n}.csv").exists()}
+    out = []
+    for code, d in core.items():
         d = d[d.index < date]
         if len(d) < 60:
             continue
-        last_dates.append(d.index[-1])
+        if d.index[-1] != expected:
+            print(f"{code}: 前営業日 {expected:%Y-%m-%d} の日足がない（最新 {d.index[-1]:%Y-%m-%d}）ので出しません")
+            continue
         prev_close = d["close"].iloc[-1]
 
         # overnight: 前日までの全期間で一番強くつられる米国指数を選ぶ
@@ -78,7 +108,7 @@ def make_signals(date: dt.date | None = None) -> list[dict]:
             r = align_overnight(pd.DatetimeIndex([date]), us[best]).iloc[0]
             if pd.notna(r) and abs(r) >= OVERNIGHT_THRESHOLD:
                 side = int(np.sign(r) * np.sign(best_c))
-                out.append({"date": date.strftime("%Y-%m-%d"), "code": code, "strategy": "overnight", "side": side,
+                out.append({"date": date.strftime("%Y-%m-%d"), "code": code, "strategy": "overnight", "basis_date": f"{expected:%Y-%m-%d}", "side": side,
                             "reason": f"前夜の{best} {r * 100:+.1f}%（相関 {best_c:+.2f}）", "trigger": None,
                             "priority": abs(best_c),
                             "prev_close": prev_close, "stop_pct": OVERNIGHT_STOP})
@@ -87,12 +117,10 @@ def make_signals(date: dt.date | None = None) -> list[dict]:
         ma = d["close"].rolling(25).mean().iloc[-1]
         dev = prev_close / ma - 1
         if dev <= PANIC_DEVIATION:
-            out.append({"date": date.strftime("%Y-%m-%d"), "code": code, "strategy": "panic", "side": 1,
+            out.append({"date": date.strftime("%Y-%m-%d"), "code": code, "strategy": "panic", "side": 1, "basis_date": f"{expected:%Y-%m-%d}",
                         "reason": f"25日線から {dev * 100:.1f}%", "trigger": round(prev_close * (1 + PANIC_GAP), 1),
                         "priority": 1 + abs(dev),
                         "prev_close": prev_close, "stop_pct": PANIC_STOP})
-    # 前営業日 = 毎日更新している対象銘柄の最新日。選別銘柄はこの日の足がそろっているものだけ使う
-    expected = max(last_dates) if last_dates else None
     out += broad_signals(date, {s["code"] for s in out if s["strategy"] == "panic"}, expected)
     return limit_positions(out)
 
@@ -150,12 +178,12 @@ def broad_signals(date: pd.Timestamp, skip: set[str], expected: pd.Timestamp | N
 def check_basis(sig: dict, d: pd.DataFrame) -> str | None:
     """選別銘柄のシグナルが、正しい前営業日の足にもとづいていたかを、付け合わせのときに確かめ直す。
     問題があれば理由を返す（その取引は無効として成績に入れない）。"""
-    if sig["strategy"] not in ("gapdown", "exhaust"):
-        return None
     before = d[d.index < pd.Timestamp(sig["date"])]
     if len(before) < 2:
         return "前日の足がない"
     prev_close = before["close"].iloc[-1]
+    if sig.get("basis_date") and before.index[-1] != pd.Timestamp(sig["basis_date"]):
+        return f"前営業日が違う（シグナル {sig['basis_date']} / 実際 {before.index[-1]:%Y-%m-%d}）"
     if abs(prev_close / float(sig["prev_close"]) - 1) > 0.002:
         return f"前日終値が違う（シグナル {float(sig['prev_close']):,.1f} / 実際 {prev_close:,.1f}）"
     if sig["strategy"] == "exhaust" and prev_close / before["close"].iloc[-2] - 1 < EXHAUST:

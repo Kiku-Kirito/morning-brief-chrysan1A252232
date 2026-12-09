@@ -24,6 +24,14 @@ from stock_profile import FOCUS
 
 START, END = dt.time(8, 55), dt.time(15, 35)
 TICK_EVERY, BOARD_EVERY = 10, 60
+# 約定が集中する時間帯は 3 秒ごとに読む（1 回に読めるのは直近 300 件まで）
+FAST_EVERY = 3
+FAST_WINDOWS = [(dt.time(8, 59), dt.time(9, 30)), (dt.time(12, 29), dt.time(12, 35)), (dt.time(15, 20), dt.time(15, 31))]
+TICK_ROWS = 300
+
+
+def tick_interval(now: dt.time) -> int:
+    return FAST_EVERY if any(a <= now < b for a, b in FAST_WINDOWS) else TICK_EVERY
 BOARD_ITEMS = (["現在値", "現在値詳細時刻", "出来高", "売買代金", "売成行数量", "買成行数量", "OVER気配数量", "UNDER気配数量"]
                + [f"最良売気配値{i}" for i in range(1, 11)] + [f"最良売気配数量{i}" for i in range(1, 11)]
                + [f"最良買気配値{i}" for i in range(1, 11)] + [f"最良買気配数量{i}" for i in range(1, 11)])
@@ -100,9 +108,10 @@ def _fmt_time(x) -> str:
     return str(x).strip()
 
 
-def read_ticks(sh, code: str) -> pd.DataFrame:
-    refresh_ticks(sh, code)
-    _wait_ticks(sh)
+def read_ticks(sh, code: str, refresh: bool = True) -> pd.DataFrame:
+    if refresh:
+        refresh_ticks(sh, code)
+        _wait_ticks(sh)
     values = sh.range("A2:C302").value
     rows = [r for r in values if r and r[0] not in (None, "") and _is_number(r[2])]
     df = pd.DataFrame(rows, columns=TICK_HEADERS)
@@ -142,11 +151,28 @@ def main() -> None:
         board, ticks = setup(book)
         time.sleep(15)  # RSS がデータを受け取るまで待つ
         last_board = 0.0
+        last_tick = {}  # 銘柄ごとに、前回までに記録した一番新しい約定時刻
+        overflow = {code: 0 for code in ticks}
         while dt.datetime.now().time() < END:
             t0 = time.time()
+            # 全銘柄の式を書き直してから、まとめて待って読む（1 銘柄ずつ待つと周期が延びるため）
             for code, sh in ticks.items():
                 try:
-                    append(DATA_DIR / "ticks" / code / f"{day}.csv", read_ticks(sh, code), keys=TICK_HEADERS)
+                    refresh_ticks(sh, code)
+                except Exception as e:
+                    print(f"{code} 歩み値: 式の書き直しに失敗 {e}")
+            _wait_ticks(next(iter(ticks.values())))
+            time.sleep(1)
+            for code, sh in ticks.items():
+                try:
+                    t = read_ticks(sh, code, refresh=False)
+                    # 300 件いっぱいで、一番古い約定が前回の最新より新しい → 間を取りこぼした可能性
+                    if len(t) >= TICK_ROWS and code in last_tick and t["時刻"].min() > last_tick[code]:
+                        overflow[code] += 1
+                        print(f"{code} 歩み値: {last_tick[code]}〜{t['時刻'].min()} の間を取りこぼした可能性")
+                    if len(t):
+                        last_tick[code] = max(last_tick.get(code, ""), t["時刻"].max())
+                    append(DATA_DIR / "ticks" / code / f"{day}.csv", t, keys=TICK_HEADERS)
                 except Exception as e:  # 1 回読めなくても止めずに続ける
                     print(f"{code} 歩み値: 読み取り失敗 {e}")
             if t0 - last_board >= BOARD_EVERY:
@@ -157,11 +183,41 @@ def main() -> None:
                     last_board = t0
                 except Exception as e:
                     print(f"板: 読み取り失敗 {e}")
-            time.sleep(max(1.0, TICK_EVERY - (time.time() - t0)))
+            every = tick_interval(dt.datetime.now().time())
+            time.sleep(max(0.5, every - (time.time() - t0)))
     finally:
         book.close()
     print("大引け後なので記録を終了しました")
+    completeness(day, overflow)
+
+
+def completeness(day: str, overflow: dict | None = None) -> None:
+    """取りこぼしの点検：板の出来高の増え方と、記録した歩み値の出来高の合計を比べる。"""
+    print("\n■ 記録の点検（歩み値の出来高合計 ÷ 板の出来高の増加。100% に近いほど取りこぼしなし）")
+    for code in FOCUS:
+        code = str(code)
+        bp, tp = DATA_DIR / "board" / code / f"{day}.csv", DATA_DIR / "ticks" / code / f"{day}.csv"
+        if not bp.exists() or not tp.exists():
+            print(f"{code}: 記録なし")
+            continue
+        b = pd.read_csv(bp)
+        t = pd.read_csv(tp, dtype=str)
+        t = t[t["約定値"].map(_is_number)]
+        vol = pd.to_numeric(b["出来高"], errors="coerce").dropna()
+        tv = pd.to_numeric(t["出来高"], errors="coerce").sum()
+        # 板は 1 分ごとなので、最初の板の時刻より後の歩み値だけを比べる
+        first = str(b["記録時刻"].iloc[0])
+        tv_after = pd.to_numeric(t.loc[t["時刻"] > first, "出来高"], errors="coerce").sum()
+        inc = vol.iloc[-1] - vol.iloc[0] if len(vol) > 1 else 0
+        ratio = f"{tv_after / inc * 100:.0f}%" if inc > 0 else "—"
+        ov = (overflow or {}).get(code, 0)
+        print(f"{code}: 板 {len(b)} 回、歩み値 {len(t)} 件（出来高 {tv:,.0f}）、点検 {ratio}、取りこぼしの疑い {ov} 回")
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    if len(sys.argv) > 2 and sys.argv[1] == "--check":
+        completeness(sys.argv[2])  # 例: python tape_recorder.py --check 20261209
+    else:
+        main()
