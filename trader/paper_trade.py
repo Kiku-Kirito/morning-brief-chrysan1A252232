@@ -213,6 +213,18 @@ def cmd_settle(date: str | None = None) -> None:
     rows += [r for _, r in sorted(gapdowns, key=lambda x: x[0])[:room]]
     if len(gapdowns) > room:
         print(f"（窓下げの買いは {len(gapdowns)} 銘柄が成立、枠の {room} 銘柄だけ記録）")
+    scores = news_scores(rows[0]["date"]) if rows else {}
+    sector_of = dict(SECTORS)
+    from config import SCREEN_CSV
+
+    if SCREEN_CSV.exists():
+        scr = pd.read_csv(SCREEN_CSV, dtype=str)
+        for c, sec in zip(scr["code"].str.strip(), scr["sector"].fillna("")):
+            sector_of.setdefault(c, sec)
+    for r in rows:
+        sc = scores.get(sector_of.get(r["code"], ""))
+        r["news_score"] = sc if sc is not None else 0
+        r["news_align"] = "なし" if not sc else ("順" if sc * r["side"] > 0 else "逆")
     for r in rows:
         extra = f"、100株で1回の最大損失は資金の {r['risk_pct']}%" if r.get("risk_pct") else ""
         print(f"- {r['code']} {r['strategy']}: {r['exit']} {r['pnl_pct']:+.2f}%（{r['pnl_yen']:+,} 円{extra}）")
@@ -234,6 +246,24 @@ def cmd_settle(date: str | None = None) -> None:
     cmd_summary()
 
 
+def news_scores(date: str) -> dict:
+    """朝 7:50 の「業種の見通し」の点数（業種 → -2〜+2）。取引の向きと同じか逆かを記録するためだけに使う。"""
+    import urllib.request
+
+    from market_regime import NEWS_URL
+
+    path = DATA_DIR / "news" / f"{date}.json"
+    try:
+        if path.exists():
+            news = json.loads(path.read_text(encoding="utf-8"))
+        else:
+            with urllib.request.urlopen(NEWS_URL.format(date), timeout=20) as r:
+                news = json.loads(r.read().decode("utf-8"))
+    except Exception:
+        return {}
+    return {x.get("sector"): x.get("score", 0) for x in news.get("sectors", [])}
+
+
 def cmd_summary() -> None:
     ledger = PAPER / "ledger.csv"
     if not ledger.exists():
@@ -249,6 +279,11 @@ def cmd_summary() -> None:
                       "平均%": g.mean().round(3), "合計円": df.groupby("strategy")["pnl_yen"].sum()})
     print("\n■ ペーパートレードの累計（検証の PF 1.2〜1.3 前後に近いかを見る）")
     print(s.to_string())
+    if "news_align" in df.columns and df["news_align"].notna().any():
+        g = df.groupby("news_align")["pnl_pct"]
+        t = pd.DataFrame({"回数": g.size(), "勝率%": g.apply(lambda x: (x > 0).mean() * 100).round(1), "平均%": g.mean().round(3)})
+        print("\n■ 朝の業種の見通しと同じ向き（順）か逆向き（逆）か（ニュースを見送りに使ってよいかの判断材料）")
+        print(t.to_string())
 
 
 if __name__ == "__main__":
