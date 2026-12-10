@@ -1,0 +1,261 @@
+"""J-Quants（JPX 公式データ）から過去データをまとめて取り込む（読み取り専用。発注とは無関係）。
+
+APIキーは、パソコンの環境変数 JQUANTS_API_KEY からだけ読む（ファイルには絶対に書かない）。
+APIキーは J-Quants にログイン → ダッシュボードで発行できる。
+
+取り込むもの（data/jq/ の下。途中で止まっても、もう一度実行すれば続きから再開する）:
+    calendar   取引所の営業日カレンダー
+    master     銘柄一覧（業種つき）。毎月 1 日時点を取るので、途中で上場廃止になった銘柄も残る（生き残りの偏りを防ぐ）
+    daily      全銘柄の日足（分割などを調整した値段）。1 営業日 = 1 回の問い合わせで全銘柄
+    build      日足を銘柄ごとのファイルに並べ替える → data/jq_daily/<コード>.csv（他のツールと同じ形式）
+    minute     1 分足（アドオン契約が必要）。既定は対象銘柄＋選別銘柄だけ。→ data/jq_min1/<コード>.csv
+    margin     信用取引残高（Standard 以上）。毎週／毎日の全銘柄 → data/jq/margin/
+
+使い方（PowerShell）:
+    $env:JQUANTS_API_KEY = "（ダッシュボードのAPIキー）"   ← その画面の中だけで有効。保存されない
+    python jquants_fetch.py calendar
+    python jquants_fetch.py master --years 10
+    python jquants_fetch.py daily --years 10
+    python jquants_fetch.py build
+    python jquants_fetch.py minute --years 2
+    python jquants_fetch.py margin --years 10
+    python jquants_fetch.py all --years 10        # 上を全部順に（minute はアドオンがなければ飛ばす）
+
+その後の検証:
+    python daily_lab.py --dir jq_daily
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import gzip
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+import pandas as pd
+
+from rss import DATA_DIR
+
+BASE = "https://api.jquants.com/v2"
+JQ = DATA_DIR / "jq"
+RPM = 55  # 1 分あたりの問い合わせ数（Light 60 / Standard 120。余裕を見て少なめ）
+_last = [0.0]
+
+
+def api_key() -> str:
+    k = os.environ.get("JQUANTS_API_KEY", "").strip()
+    if not k:
+        sys.exit("環境変数 JQUANTS_API_KEY が設定されていません。\n"
+                 "PowerShell で  $env:JQUANTS_API_KEY = \"（APIキー）\"  を実行してから、同じ画面で動かしてください。")
+    return k
+
+
+def get(path: str, **params) -> list[dict]:
+    """1 つの問い合わせを、ページが続く限りすべて取る。"""
+    out, key = [], api_key()
+    params = {k: v for k, v in params.items() if v is not None}
+    while True:
+        wait = 60 / RPM - (time.time() - _last[0])
+        if wait > 0:
+            time.sleep(wait)
+        url = f"{BASE}{path}?{urllib.parse.urlencode(params)}"
+        req = urllib.request.Request(url, headers={"x-api-key": key, "Accept-Encoding": "gzip"})
+        for attempt in range(5):
+            try:
+                _last[0] = time.time()
+                with urllib.request.urlopen(req, timeout=120) as r:
+                    raw = r.read()
+                    if r.headers.get("Content-Encoding") == "gzip":
+                        raw = gzip.decompress(raw)
+                body = json.loads(raw)
+                break
+            except urllib.error.HTTPError as e:
+                if e.code in (401, 403):
+                    msg = e.read().decode("utf-8", "ignore")[:300]
+                    raise SystemExit(f"使えないデータです（{e.code}）。APIキーかプランを確かめてください: {msg}")
+                if e.code == 429 or e.code >= 500:
+                    time.sleep(10 * (attempt + 1))
+                    continue
+                raise
+            except (urllib.error.URLError, TimeoutError):
+                time.sleep(10 * (attempt + 1))
+        else:
+            raise SystemExit(f"何度試しても取得できませんでした: {path} {params}")
+        out += body.get("data", [])
+        if "pagination_key" not in body:
+            return out
+        params["pagination_key"] = body["pagination_key"]
+
+
+def ymd(d) -> str:
+    return pd.Timestamp(d).strftime("%Y%m%d")
+
+
+def code4(c: str) -> str:
+    """J-Quants の 5 桁コード（72030、285A0）を、ふだんの 4 桁（7203、285A）にする。"""
+    c = str(c)
+    return c[:4] if len(c) == 5 and c.endswith("0") else c
+
+
+def business_days(years: float) -> list[pd.Timestamp]:
+    path = JQ / "calendar.csv"
+    if not path.exists():
+        cmd_calendar(years)
+    cal = pd.read_csv(path, dtype=str)
+    days = pd.to_datetime(cal.loc[cal["HolDiv"] != "0", "Date"])
+    start = pd.Timestamp.today().normalize() - pd.DateOffset(years=years)
+    return [d for d in days if start <= d < pd.Timestamp.today().normalize()]
+
+
+def cmd_calendar(years: float) -> None:
+    JQ.mkdir(parents=True, exist_ok=True)
+    start = pd.Timestamp.today() - pd.DateOffset(years=years + 1)
+    rows = get("/markets/calendar", **{"from": ymd(start), "to": ymd(pd.Timestamp.today() + pd.Timedelta(days=60))})
+    pd.DataFrame(rows).to_csv(JQ / "calendar.csv", index=False, encoding="utf-8")
+    print(f"営業日カレンダー: {len(rows)} 日")
+
+
+def cmd_master(years: float) -> None:
+    folder = JQ / "master"
+    folder.mkdir(parents=True, exist_ok=True)
+    months = pd.date_range(pd.Timestamp.today() - pd.DateOffset(years=years), pd.Timestamp.today(), freq="MS")
+    for m in list(months) + [pd.Timestamp.today().normalize()]:
+        path = folder / f"{ymd(m)}.csv"
+        if path.exists():
+            continue
+        pd.DataFrame(get("/equities/master", date=ymd(m))).to_csv(path, index=False, encoding="utf-8")
+        print(f"銘柄一覧 {m:%Y-%m-%d}")
+    # 期間中に一度でも上場していた銘柄の一覧（最後に載っていた時点の業種・市場）
+    allm = pd.concat([pd.read_csv(p, dtype=str) for p in sorted(folder.glob("*.csv"))], ignore_index=True)
+    allm = allm.sort_values("Date").drop_duplicates("Code", keep="last")
+    allm["code"] = allm["Code"].map(code4)
+    allm.to_csv(JQ / "issues.csv", index=False, encoding="utf-8")
+    print(f"期間中の銘柄: {len(allm)}（上場廃止を含む）")
+
+
+def cmd_daily(years: float) -> None:
+    folder = JQ / "daily_by_date"
+    folder.mkdir(parents=True, exist_ok=True)
+    days = business_days(years)
+    todo = [d for d in days if not (folder / f"{ymd(d)}.csv.gz").exists()]
+    print(f"日足: {len(days)} 営業日のうち {len(todo)} 日分を取得します（1 日 1 回、約 {len(todo) / RPM:.0f} 分）")
+    for i, d in enumerate(todo, 1):
+        rows = get("/equities/bars/daily", date=ymd(d))
+        pd.DataFrame(rows).to_csv(folder / f"{ymd(d)}.csv.gz", index=False, encoding="utf-8", compression="gzip")
+        if i % 50 == 0 or i == len(todo):
+            print(f"  {i}/{len(todo)}  {d:%Y-%m-%d}  {len(rows)} 銘柄")
+
+
+def cmd_build() -> None:
+    """日付ごとのファイルを、銘柄ごとのファイル（他のツールと同じ列名）に並べ替える。調整後の値段を使う。"""
+    files = sorted((JQ / "daily_by_date").glob("*.csv.gz"))
+    if not files:
+        sys.exit("先に daily を実行してください")
+    cols = ["Date", "Code", "AdjO", "AdjH", "AdjL", "AdjC", "AdjVo"]
+    df = pd.concat([pd.read_csv(f, dtype=str, usecols=lambda c: c in cols) for f in files], ignore_index=True)
+    df = df.dropna(subset=["AdjO", "AdjH", "AdjL", "AdjC"])  # 売買のなかった日は除く
+    issues = JQ / "issues.csv"
+    if issues.exists():  # ETF・REIT など（業種コード 9999）を除き、普通の株だけにする
+        iss = pd.read_csv(issues, dtype=str)
+        stocks = set(iss.loc[iss["S33"].fillna("9999") != "9999", "Code"])
+        df = df[df["Code"].isin(stocks)]
+    out = DATA_DIR / "jq_daily"
+    out.mkdir(parents=True, exist_ok=True)
+    n = 0
+    for code, g in df.groupby("Code"):
+        g = g.sort_values("Date").drop_duplicates("Date", keep="last")
+        pd.DataFrame({"日付": g["Date"].str.replace("-", "/"), "時刻": "", "始値": g["AdjO"], "高値": g["AdjH"],
+                      "安値": g["AdjL"], "終値": g["AdjC"], "出来高": g["AdjVo"]}).to_csv(
+            out / f"{code4(code)}.csv", index=False, encoding="utf-8")
+        n += 1
+    print(f"銘柄ごとの日足: {n} 銘柄 → data/jq_daily（{df['Date'].min()}〜{df['Date'].max()}）")
+
+
+def minute_codes(all_codes: bool) -> list[str]:
+    if all_codes:
+        return sorted(pd.read_csv(JQ / "issues.csv", dtype=str)["code"])
+    from config import SCREEN_CSV, SYMBOLS
+
+    codes = {s.split(".")[0] for s in SYMBOLS}
+    if SCREEN_CSV.exists():
+        codes |= set(pd.read_csv(SCREEN_CSV, dtype=str)["code"].str.strip())
+    return sorted(codes)
+
+
+def cmd_minute(years: float, all_codes: bool) -> None:
+    out = DATA_DIR / "jq_min1"
+    out.mkdir(parents=True, exist_ok=True)
+    start = pd.Timestamp.today() - pd.DateOffset(years=years)
+    codes = minute_codes(all_codes)
+    print(f"1 分足: {len(codes)} 銘柄（取得済みは飛ばします）")
+    for i, c in enumerate(codes, 1):
+        path = out / f"{c}.csv"
+        if path.exists():
+            continue
+        try:
+            rows = get("/equities/bars/minute", code=c, **{"from": ymd(start), "to": ymd(pd.Timestamp.today())})
+        except SystemExit as e:
+            print(f"1 分足を取れませんでした（分足のアドオン契約が必要です）: {e}")
+            return
+        if not rows:
+            continue
+        m = pd.DataFrame(rows).sort_values(["Date", "Time"]).drop_duplicates(["Date", "Time"], keep="last")
+        # 他のツールと同じ形式。注意: 分足は分割の調整がされていない値段
+        pd.DataFrame({"日付": m["Date"].str.replace("-", "/"), "時刻": m["Time"], "始値": m["O"], "高値": m["H"],
+                      "安値": m["L"], "終値": m["C"], "出来高": m["Vo"]}).to_csv(path, index=False, encoding="utf-8")
+        print(f"  {i}/{len(codes)} {c}: {len(m)} 本")
+
+
+def cmd_margin(years: float) -> None:
+    folder = JQ / "margin"
+    folder.mkdir(parents=True, exist_ok=True)
+    days = business_days(years)
+    # 2026-09-25 より前は週 1 回（週の最終営業日）、それ以降は毎営業日
+    s = pd.Series(days, index=days)
+    weekly = s.groupby(s.index.to_period("W")).max().tolist()
+    targets = sorted({d for d in weekly if d < pd.Timestamp("2026-09-25")} | {d for d in days if d >= pd.Timestamp("2026-09-25")})
+    todo = [d for d in targets if not (folder / f"{ymd(d)}.csv").exists()]
+    print(f"信用残: {len(todo)} 日分を取得します")
+    for i, d in enumerate(todo, 1):
+        try:
+            rows = get("/markets/margin-interest", date=ymd(d))
+        except SystemExit as e:
+            print(f"信用残を取れませんでした（Standard 以上が必要な可能性）: {e}")
+            return
+        pd.DataFrame(rows).to_csv(folder / f"{ymd(d)}.csv", index=False, encoding="utf-8")
+        if i % 50 == 0:
+            print(f"  {i}/{len(todo)} {d:%Y-%m-%d}")
+
+
+def main() -> None:
+    global RPM
+    ap = argparse.ArgumentParser()
+    ap.add_argument("command", choices=["calendar", "master", "daily", "build", "minute", "margin", "all"])
+    ap.add_argument("--years", type=float, default=10)
+    ap.add_argument("--all-codes", action="store_true", help="1 分足を全銘柄で取る（量が多い）")
+    ap.add_argument("--rpm", type=int, default=RPM, help="1 分あたりの問い合わせ数（Standard なら 110 まで上げてよい）")
+    a = ap.parse_args()
+    RPM = a.rpm
+    c = a.command
+    if c in ("calendar", "all"):
+        cmd_calendar(a.years)
+    if c in ("master", "all"):
+        cmd_master(a.years)
+    if c in ("daily", "all"):
+        cmd_daily(a.years)
+    if c in ("build", "all"):
+        cmd_build()
+    if c in ("margin", "all"):
+        cmd_margin(a.years)
+    if c == "minute" or (c == "all"):
+        cmd_minute(min(a.years, 2), a.all_codes)
+
+
+if __name__ == "__main__":
+    main()
