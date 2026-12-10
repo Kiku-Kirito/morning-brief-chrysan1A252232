@@ -142,9 +142,13 @@ def main() -> None:
     import xlwings as xw
 
     now = dt.datetime.now().time()
-    if not (START <= now < END) or dt.date.today().weekday() >= 5:
+    if now >= END or dt.date.today().weekday() >= 5:
         print("場の時間外なので終了します")
         return
+    if now < START:  # 8:50 の自動起動など、少し早く始まったら 8:55 まで待つ（12/10 に早すぎて何もせず終わったため）
+        wait = (dt.datetime.combine(dt.date.today(), START) - dt.datetime.now()).total_seconds()
+        print(f"{START:%H:%M} まで {wait / 60:.0f} 分待ってから記録を始めます")
+        time.sleep(max(0, wait))
     book = xw.Book()
     day = dt.date.today().strftime("%Y%m%d")
     try:
