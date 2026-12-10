@@ -89,6 +89,9 @@ def get(path: str, **params) -> list[dict]:
                 body = json.loads(raw)
                 break
             except urllib.error.HTTPError as e:
+                if e.code == 400:
+                    msg = e.read().decode("utf-8", "ignore")[:300]
+                    raise SystemExit(f"問い合わせの条件が受け付けられませんでした（400）: {msg}")
                 if e.code in (401, 403):
                     msg = e.read().decode("utf-8", "ignore")[:300]
                     raise SystemExit(f"使えないデータです（{e.code}）。APIキーかプランを確かめてください: {msg}")
@@ -118,17 +121,18 @@ def code4(c: str) -> str:
 
 def business_days(years: float) -> list[pd.Timestamp]:
     path = JQ / "calendar.csv"
-    if not path.exists():
-        cmd_calendar(years)
+    start = pd.Timestamp.today().normalize() - pd.DateOffset(years=years) + pd.Timedelta(days=1)
+    if not path.exists() or pd.to_datetime(pd.read_csv(path, dtype=str)["Date"]).min() > start + pd.Timedelta(days=7):
+        cmd_calendar(years)  # ない、または短い期間で作ったものなら作り直す
     cal = pd.read_csv(path, dtype=str)
     days = pd.to_datetime(cal.loc[cal["HolDiv"] != "0", "Date"])
-    start = pd.Timestamp.today().normalize() - pd.DateOffset(years=years)
     return [d for d in days if start <= d < pd.Timestamp.today().normalize()]
 
 
 def cmd_calendar(years: float) -> None:
     JQ.mkdir(parents=True, exist_ok=True)
-    start = pd.Timestamp.today() - pd.DateOffset(years=years + 1)
+    # 契約の範囲（Standard なら今日から 10 年前まで）を超えると 400 になるので、1 日内側から
+    start = pd.Timestamp.today().normalize() - pd.DateOffset(years=years) + pd.Timedelta(days=1)
     rows = get("/markets/calendar", **{"from": ymd(start), "to": ymd(pd.Timestamp.today() + pd.Timedelta(days=60))})
     pd.DataFrame(rows).to_csv(JQ / "calendar.csv", index=False, encoding="utf-8")
     print(f"営業日カレンダー: {len(rows)} 日")
@@ -137,7 +141,8 @@ def cmd_calendar(years: float) -> None:
 def cmd_master(years: float) -> None:
     folder = JQ / "master"
     folder.mkdir(parents=True, exist_ok=True)
-    months = pd.date_range(pd.Timestamp.today() - pd.DateOffset(years=years), pd.Timestamp.today(), freq="MS")
+    months = pd.date_range(pd.Timestamp.today().normalize() - pd.DateOffset(years=years) + pd.Timedelta(days=1),
+                           pd.Timestamp.today(), freq="MS")
     for m in list(months) + [pd.Timestamp.today().normalize()]:
         path = folder / f"{ymd(m)}.csv"
         if path.exists():
