@@ -10,6 +10,10 @@ APIキーは J-Quants にログイン → ダッシュボードで発行でき�
     build      日足を銘柄ごとのファイルに並べ替える → data/jq_daily/<コード>.csv（他のツールと同じ形式）
     minute     1 分足（アドオン契約が必要）。既定は対象銘柄＋選別銘柄だけ。→ data/jq_min1/<コード>.csv
     margin     信用取引残高（Standard 以上）。毎週／毎日の全銘柄 → data/jq/margin/
+    extras     まとめ取り（CSV 一括）: 決算発表日・決算の数字（予想含む）・投資部門別売買（海外勢・個人）・
+               TOPIX・空売り残高報告・日々の信用・配当・指標 → data/jq/bulk/
+    ticks      ティック（約定 1 件ずつ、2 年分）。全銘柄の巨大なファイルを 1 日ずつ落とし、集中銘柄だけ残す
+               → data/jq_ticks/<コード>/YYYYMMDD.csv
 
 使い方（PowerShell）:
     $env:JQUANTS_API_KEY = "（ダッシュボードのAPIキー）"   ← その画面の中だけで有効。保存されない
@@ -242,10 +246,92 @@ def cmd_margin(years: float) -> None:
             print(f"  {i}/{len(todo)} {d:%Y-%m-%d}")
 
 
+EXTRAS = ["/fins/earnings-date", "/fins/summary", "/equities/investor-types", "/indices/bars/daily/topix",
+          "/markets/short-sale-report", "/markets/margin-alert", "/markets/short-ratio", "/markets/breakdown",
+          "/fins/dividend", "/equities/valuation"]
+
+
+def _download(key: str, dest) -> None:
+    """一括ファイルの署名付き URL（5 分で失効）をもらって、すぐ保存する。"""
+    url = get_one("/bulk/get", key=key)["url"]
+    tmp = dest.with_suffix(dest.suffix + ".part")
+    with urllib.request.urlopen(url, timeout=600) as r, open(tmp, "wb") as f:
+        while True:
+            chunk = r.read(1 << 20)
+            if not chunk:
+                break
+            f.write(chunk)
+    tmp.replace(dest)
+
+
+def get_one(path: str, **params) -> dict:
+    """ページのない問い合わせ（bulk/get など）。"""
+    wait = 60 / RPM - (time.time() - _last[0])
+    if wait > 0:
+        time.sleep(wait)
+    url = f"{BASE}{path}?{urllib.parse.urlencode(params)}"
+    req = urllib.request.Request(url, headers={"x-api-key": api_key()})
+    _last[0] = time.time()
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return json.loads(r.read())
+
+
+def bulk_files(endpoint: str, years: float) -> list[dict]:
+    start = pd.Timestamp.today() - pd.DateOffset(years=years)
+    try:
+        return get("/bulk/list", endpoint=endpoint, **{"from": ymd(start), "to": ymd(pd.Timestamp.today())})
+    except SystemExit as e:
+        print(f"{endpoint}: 使えませんでした（プラン外の可能性）: {e}")
+        return []
+
+
+def cmd_extras(years: float) -> None:
+    for ep in EXTRAS:
+        files = bulk_files(ep, years)
+        n = 0
+        for f in files:
+            dest = JQ / "bulk" / f["Key"]
+            if dest.exists() and dest.stat().st_size == f.get("Size", -1):
+                continue
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            _download(f["Key"], dest)
+            n += 1
+        print(f"{ep}: {len(files)} ファイル（新しく {n}）")
+
+
+def cmd_ticks(years: float, codes: list[str]) -> None:
+    """全銘柄のティックファイルを 1 つずつ落とし、指定銘柄だけ残して元は消す（容量を食わないため）。"""
+    want = {c if len(c) == 5 else c + "0" for c in codes}
+    files = sorted(bulk_files("/equities/trades", min(years, 2)), key=lambda f: f["Key"])
+    out = DATA_DIR / "jq_ticks"
+    done_path = out / "_done.txt"
+    out.mkdir(parents=True, exist_ok=True)
+    done = set(done_path.read_text().split()) if done_path.exists() else set()
+    todo = [f for f in files if f["Key"] not in done]
+    print(f"ティック: {len(files)} ファイルのうち {len(todo)} を処理（{', '.join(sorted(codes))} だけ残す）")
+    for i, f in enumerate(todo, 1):
+        tmp = JQ / "tmp_trades.csv.gz"
+        tmp.parent.mkdir(parents=True, exist_ok=True)
+        _download(f["Key"], tmp)
+        kept = 0
+        for chunk in pd.read_csv(tmp, dtype=str, chunksize=1_000_000):
+            sub = chunk[chunk["Code"].isin(want)]
+            for (code, day), g in sub.groupby(["Code", "Date"]):
+                path = out / code4(code) / f"{day.replace('-', '')}.csv"
+                path.parent.mkdir(parents=True, exist_ok=True)
+                g.to_csv(path, mode="a", header=not path.exists(), index=False, encoding="utf-8")
+                kept += len(g)
+        tmp.unlink()
+        with open(done_path, "a") as fh:
+            fh.write(f["Key"] + "\n")
+        print(f"  {i}/{len(todo)} {f['Key'].split('/')[-1]}: {kept:,} 件")
+
+
 def main() -> None:
     global RPM
     ap = argparse.ArgumentParser()
-    ap.add_argument("command", choices=["calendar", "master", "daily", "build", "minute", "margin", "all"])
+    ap.add_argument("command", choices=["calendar", "master", "daily", "build", "minute", "margin", "extras", "ticks", "all"])
+    ap.add_argument("--codes", default="8035,6323,5803,9984", help="ticks で残す銘柄（カンマ区切り）")
     ap.add_argument("--years", type=float, default=10)
     ap.add_argument("--all-codes", action="store_true", help="1 分足を全銘柄で取る（量が多い）")
     ap.add_argument("--rpm", type=int, default=RPM, help="1 分あたりの問い合わせ数（Standard なら 110 まで上げてよい）")
@@ -264,6 +350,10 @@ def main() -> None:
         cmd_margin(a.years)
     if c == "minute" or (c == "all"):
         cmd_minute(min(a.years, 2), a.all_codes)
+    if c in ("extras", "all"):
+        cmd_extras(a.years)
+    if c == "ticks":  # 量が多いので all には入れない
+        cmd_ticks(a.years, a.codes.split(","))
 
 
 if __name__ == "__main__":
