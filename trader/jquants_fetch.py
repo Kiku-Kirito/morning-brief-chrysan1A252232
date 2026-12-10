@@ -170,9 +170,23 @@ def cmd_daily(years: float) -> None:
             print(f"  {i}/{len(todo)}  {d:%Y-%m-%d}  {len(rows)} 銘柄")
 
 
+def cmd_daily_bulk(years: float) -> None:
+    """日足を月ごとの一括ファイル（全銘柄）で取る。1 日ずつ問い合わせるより何十倍も速い。"""
+    files = bulk_files("/equities/bars/daily", years)
+    todo = [f for f in files if not ((JQ / "bulk" / f["Key"]).exists()
+                                     and (JQ / "bulk" / f["Key"]).stat().st_size == f.get("Size", -1))]
+    print(f"日足（一括）: {len(files)} ファイルのうち {len(todo)} を取得")
+    for i, f in enumerate(todo, 1):
+        dest = JQ / "bulk" / f["Key"]
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        _download(f["Key"], dest)
+        if i % 10 == 0 or i == len(todo):
+            print(f"  {i}/{len(todo)} {f['Key'].split('/')[-1]}")
+
+
 def cmd_build() -> None:
     """日付ごとのファイルを、銘柄ごとのファイル（他のツールと同じ列名）に並べ替える。調整後の値段を使う。"""
-    files = sorted((JQ / "daily_by_date").glob("*.csv.gz"))
+    files = sorted((JQ / "daily_by_date").glob("*.csv.gz")) + sorted((JQ / "bulk" / "equities" / "bars" / "daily").rglob("*.csv.gz"))
     if not files:
         sys.exit("先に daily を実行してください")
     cols = ["Date", "Code", "AdjO", "AdjH", "AdjL", "AdjC", "AdjVo"]
@@ -251,9 +265,10 @@ def cmd_margin(years: float) -> None:
             print(f"  {i}/{len(todo)} {d:%Y-%m-%d}")
 
 
+# Standard で使えるのを 12/10 に確認したもの（配当・財務詳細・売買内訳・先物は上のプランが必要）
 EXTRAS = ["/fins/earnings-date", "/fins/summary", "/equities/investor-types", "/indices/bars/daily/topix",
-          "/markets/short-sale-report", "/markets/margin-alert", "/markets/short-ratio", "/markets/breakdown",
-          "/fins/dividend", "/equities/valuation"]
+          "/indices/bars/daily", "/markets/short-sale-report", "/markets/short-ratio", "/markets/margin-alert",
+          "/markets/margin-interest", "/equities/valuation"]
 
 
 def _download(key: str, dest) -> None:
@@ -339,6 +354,7 @@ def main() -> None:
     ap.add_argument("--codes", default="8035,6323,5803,9984", help="ticks で残す銘柄（カンマ区切り）")
     ap.add_argument("--years", type=float, default=10)
     ap.add_argument("--all-codes", action="store_true", help="1 分足を全銘柄で取る（量が多い）")
+    ap.add_argument("--bulk", action="store_true", help="daily を月ごとの一括ファイルで取る（速い）")
     ap.add_argument("--rpm", type=int, default=RPM, help="1 分あたりの問い合わせ数（Standard なら 110 まで上げてよい）")
     a = ap.parse_args()
     RPM = a.rpm
@@ -348,7 +364,7 @@ def main() -> None:
     if c in ("master", "all"):
         cmd_master(a.years)
     if c in ("daily", "all"):
-        cmd_daily(a.years)
+        cmd_daily_bulk(a.years) if (a.bulk or c == "all") else cmd_daily(a.years)
     if c in ("build", "all"):
         cmd_build()
     if c in ("margin", "all"):
