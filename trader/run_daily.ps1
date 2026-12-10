@@ -25,7 +25,7 @@ if ($Register) {
 
 $base = "https://raw.githubusercontent.com/Kiku-Kirito/morning-brief-chrysan1A252232/claude/project-thread-2jm203/trader"
 $files = @("rss.py", "loader.py", "config.py", "collect_daily_bars.py", "collect_minute_bars.py",
-           "analyze_habits.py", "backtest.py", "screen_universe.py", "fetch_us_data.py", "intraday_lab.py", "market_regime.py", "daily_lab.py", "stock_profile.py", "sanity_check.py", "tape_recorder.py", "run_tape.ps1", "jquants_fetch.py", "stock_lab.py", "ideas_lab.py",
+           "analyze_habits.py", "backtest.py", "screen_universe.py", "fetch_us_data.py", "intraday_lab.py", "market_regime.py", "daily_lab.py", "stock_profile.py", "sanity_check.py", "tape_recorder.py", "run_tape.ps1", "jquants_fetch.py", "stock_lab.py", "ideas_lab.py", "avoid_list.py",
            "daily_strategies.py", "disclosure_scorer.py", "paper_trade.py", "run_daily.ps1", "run_morning.ps1")
 if (-not $NoUpdate -and -not $SelfUpdated) {
     # まずこのスクリプト自身を最新にして、最新版で最初からやり直す（新しいファイルや手順もその日から反映される）
@@ -73,7 +73,10 @@ $steps = @(
     @("日足の手法ラボ（20 銘柄・12 年）", "daily_lab.py"),
     @("日足の手法ラボ（約 500 銘柄・1 年）", "daily_lab.py --dir screen"),
     @("集中銘柄のカルテ（8035・6323・5803・9984、reports\profile_コード.md）", "stock_profile.py"),
-    @("地合い別の成績（守り・普通・攻めの日で手法の成績がどう違うか）", "market_regime.py backtest")
+    @("地合い別の成績（守り・普通・攻めの日で手法の成績がどう違うか）", "market_regime.py backtest"),
+    @("J-Quants の直近データ（日足・信用残・空売りの報告）", "jquants_fetch.py recent"),
+    @("J-Quants の銘柄ごとの日足を作り直す", "jquants_fetch.py build"),
+    @("買わない銘柄リスト（スイング枠、次の営業日用）", "avoid_list.py")
 )
 foreach ($s in $steps) {
     Write-Host "▶ $($s[0])"

@@ -1,0 +1,183 @@
+"""スイング枠の「買わない銘柄リスト」を作る（読み取りと計算だけ。発注はしません）。
+
+12/11 の J-Quants 10 年の検証で、前半 5 年・後半 5 年とも「その後 20 日で TOPIX に負けやすい」と出た条件:
+  A 信用の買い残が、1 日の出来高（直近 20 日平均）の 1.2 日分以上            … 20 日で約 -1.4%
+  B 大口の空売り（発行株数の 0.5% 以上の報告）の合計が 2.44% 以上            … 約 -1.0%
+  C 直近 20 営業日に、大口の空売りが新しく報告された（前回の報告がない）      … 約 -1.4%
+使うのは、その時点で公表済みのデータだけ:
+  信用残は公表日（PubDate）の翌営業日から。公表日がない古いデータは基準日の 4 営業日後から
+  空売りの報告は公表日（DiscDate）の翌営業日から
+対象は、直近 20 日の平均売買代金 5 億円以上・株価 200 円以上の普通株（data/jq_daily）。
+デイトレの 3 手法では、この条件で成績が良くなるかは確かめていないので「参考の表示」だけにする。
+
+使い方:
+    python jquants_fetch.py recent   # 直近の日足・信用残・空売りの報告を足す（run_daily が毎日実行）
+    python jquants_fetch.py build
+    python avoid_list.py             # → reports/avoid_list_YYYYMMDD.csv（YYYYMMDD = 次の営業日）
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+from rss import DATA_DIR
+
+JQ = DATA_DIR / "jq"
+REPORTS = Path(__file__).resolve().parent / "reports"
+MARGIN_DAYS = 1.2
+SHORT_SUM_PCT = 2.44
+NEW_SHORT_DAYS = 20
+MIN_TURNOVER = 5e8
+MIN_PRICE = 200
+
+
+def _code4(c) -> str:
+    c = str(c).strip()
+    return c[:4] if len(c) == 5 and c.endswith("0") else c
+
+
+def _read_all(patterns: list[str]) -> pd.DataFrame:
+    parts = []
+    for pat in patterns:
+        for p in sorted(JQ.glob(pat)):
+            try:
+                parts.append(pd.read_csv(p, dtype=str))
+            except (pd.errors.EmptyDataError, OSError):
+                continue
+    return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
+
+
+def trading_days() -> pd.DatetimeIndex:
+    cal = pd.read_csv(JQ / "calendar.csv", dtype=str)
+    return pd.DatetimeIndex(pd.to_datetime(cal.loc[cal["HolDiv"].isin(["1", "2"]), "Date"])).sort_values()
+
+
+def next_day(days: pd.DatetimeIndex, d: pd.Timestamp, n: int = 1) -> pd.Timestamp:
+    i = days.searchsorted(d, side="right") + n - 1
+    return days[min(i, len(days) - 1)]
+
+
+def universe(asof: pd.Timestamp) -> pd.DataFrame:
+    rows = []
+    for p in (DATA_DIR / "jq_daily").glob("*.csv"):
+        d = pd.read_csv(p, dtype=str)
+        d = d[pd.to_datetime(d["日付"].str.replace("/", "-")) < asof].tail(20)
+        if len(d) < 20:
+            continue
+        c, v = pd.to_numeric(d["終値"], errors="coerce"), pd.to_numeric(d["出来高"], errors="coerce")
+        turnover = float((c * v).mean())
+        if turnover >= MIN_TURNOVER and c.iloc[-1] >= MIN_PRICE:
+            rows.append({"code": p.stem, "last_date": d["日付"].iloc[-1], "close": float(c.iloc[-1]),
+                         "avg_vol20": float(v.mean()), "turnover_oku": round(turnover / 1e8, 1)})
+    return pd.DataFrame(rows)
+
+
+def margin_flags(asof: pd.Timestamp, days: pd.DatetimeIndex) -> pd.DataFrame:
+    m = _read_all(["margin/*.csv", "bulk/markets/margin-interest/**/*.csv*"])
+    if m.empty:
+        return pd.DataFrame(columns=["code", "long_vol", "margin_date"])
+    m = m.drop_duplicates(["Date", "Code"], keep="last")
+    base = pd.to_datetime(m["Date"])
+    pub = pd.to_datetime(m["PubDate"], errors="coerce") if "PubDate" in m else pd.Series(pd.NaT, index=m.index)
+    usable = [next_day(days, p) if pd.notna(p) else next_day(days, b, 4) for b, p in zip(base, pub)]
+    m = m.assign(usable=usable, base=base)
+    m = m[m["usable"] <= asof].sort_values("base").drop_duplicates("Code", keep="last")
+    return pd.DataFrame({"code": m["Code"].map(_code4), "long_vol": pd.to_numeric(m["LongVol"], errors="coerce"),
+                         "margin_date": m["base"].dt.strftime("%Y-%m-%d")})
+
+
+def short_flags(asof: pd.Timestamp, days: pd.DatetimeIndex) -> pd.DataFrame:
+    s = _read_all(["short_report_by_date/*.csv", "short_report/**/*.csv*", "bulk/markets/short-sale-report/**/*.csv*"])
+    if s.empty:
+        return pd.DataFrame(columns=["code", "short_sum_pct", "new_short"])
+    for c in ("SSName", "FundName", "DICName"):
+        s[c] = s.get(c, pd.Series("", index=s.index)).fillna("")
+    s = s.drop_duplicates(["DiscDate", "CalcDate", "Code", "SSName", "FundName", "ShrtPosToSO"])
+    s["disc"] = pd.to_datetime(s["DiscDate"])
+    s["usable"] = [next_day(days, d) for d in s["disc"]]
+    s = s[s["usable"] <= asof]
+    ratio = pd.to_numeric(s["ShrtPosToSO"], errors="coerce")
+    s["pct"] = ratio * 100 if ratio.max() <= 1 else ratio  # 比率（0.0052）でも %（0.52）でも % にそろえる
+    # 空売りした人・ファンドごとに最新の報告だけを残し、0.5% 以上の分を合計する
+    latest = s.sort_values(["CalcDate", "disc"]).drop_duplicates(["Code", "SSName", "FundName"], keep="last")
+    total = latest[latest["pct"] >= 0.5].groupby("Code")["pct"].sum()
+    # 新しい報告：前回の報告がない（空・0）もので、使える日が直近 NEW_SHORT_DAYS 営業日以内
+    prev = pd.to_numeric(s["PrevRptRatio"], errors="coerce").fillna(0)
+    start = days[max(0, days.searchsorted(asof) - NEW_SHORT_DAYS)]
+    new = s[(prev == 0) & (s["usable"] >= start)].groupby("Code").size()
+    codes = sorted(set(total.index) | set(new.index))
+    return pd.DataFrame({"code": [_code4(c) for c in codes],
+                         "short_sum_pct": [round(float(total.get(c, 0.0)), 2) for c in codes],
+                         "new_short": [int(new.get(c, 0)) for c in codes]})
+
+
+def build(asof: pd.Timestamp | None = None) -> pd.DataFrame:
+    days = trading_days()
+    if asof is None:  # 今日の夕方に作って、次の営業日の朝に使う
+        asof = next_day(days, pd.Timestamp.today().normalize())
+    u = universe(asof)
+    if u.empty:
+        sys.exit("data/jq_daily に日足がありません。先に python jquants_fetch.py build を実行してください")
+    df = u.merge(margin_flags(asof, days), on="code", how="left").merge(short_flags(asof, days), on="code", how="left")
+    df["margin_days"] = (df["long_vol"] / df["avg_vol20"]).round(2)
+    df["A_信用買い残"] = df["margin_days"] >= MARGIN_DAYS
+    df["B_大口空売り多い"] = df["short_sum_pct"].fillna(0) >= SHORT_SUM_PCT
+    df["C_大口空売り新規"] = df["new_short"].fillna(0) > 0
+    flags = ["A_信用買い残", "B_大口空売り多い", "C_大口空売り新規"]
+    df["該当数"] = df[flags].sum(axis=1)
+    issues = JQ / "issues.csv"
+    if issues.exists():
+        iss = pd.read_csv(issues, dtype=str)
+        name_col = next((c for c in ("CoName", "CompanyName") if c in iss.columns), None)
+        if name_col:
+            df = df.merge(iss[["code", name_col]].rename(columns={name_col: "name"}), on="code", how="left")
+    df.insert(0, "for_date", asof.strftime("%Y-%m-%d"))
+    return df.sort_values(["該当数", "code"], ascending=[False, True])
+
+
+def load_avoid(date: pd.Timestamp) -> dict[str, str]:
+    """シグナルの表示用：その日のリストの該当銘柄 → 該当した条件（A,B,C）。リストがなければ空。"""
+    p = REPORTS / f"avoid_list_{date:%Y%m%d}.csv"
+    if not p.exists():
+        return {}
+    df = pd.read_csv(p, dtype=str)
+    out = {}
+    for _, r in df.iterrows():
+        hit = [k[0] for k in ("A_信用買い残", "B_大口空売り多い", "C_大口空売り新規") if str(r.get(k)) == "True"]
+        if hit:
+            out[str(r["code"])] = ",".join(hit)
+    return out
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--date", help="使う日（YYYY-MM-DD）。省略時は次の営業日")
+    a = ap.parse_args()
+    df = build(pd.Timestamp(a.date) if a.date else None)
+    asof = pd.Timestamp(df["for_date"].iloc[0])
+    REPORTS.mkdir(exist_ok=True)
+    path = REPORTS / f"avoid_list_{asof:%Y%m%d}.csv"
+    df.to_csv(path, index=False, encoding="utf-8-sig")
+    hit = df[df["該当数"] > 0]
+    print(f"■ 買わない銘柄リスト（{asof:%Y-%m-%d} 用、スイング枠の買いで避ける）→ {path.name}")
+    print(f"  対象 {len(df)} 銘柄のうち {len(hit)} 銘柄が該当："
+          f"信用買い残 {int(df['A_信用買い残'].sum())}、大口空売り多い {int(df['B_大口空売り多い'].sum())}、"
+          f"大口空売り新規 {int(df['C_大口空売り新規'].sum())}（重複あり）")
+    print(f"  信用残の基準日（最新）: {df['margin_date'].dropna().max() if df['margin_date'].notna().any() else 'なし'}"
+          f"／日足の最終日: {df['last_date'].max()}")
+    from config import SYMBOLS
+
+    core = {s.split(".")[0] for s in SYMBOLS}
+    mine = hit[hit["code"].isin(core)]
+    if len(mine):
+        print("  いまの対象銘柄で該当: " + "、".join(
+            f"{r.code}（{'・'.join(k[2:] for k in ('A_信用買い残', 'B_大口空売り多い', 'C_大口空売り新規') if r[k])}）"
+            for _, r in mine.iterrows()))
+
+
+if __name__ == "__main__":
+    main()

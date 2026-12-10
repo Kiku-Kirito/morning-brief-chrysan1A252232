@@ -326,6 +326,25 @@ def cmd_extras(years: float) -> None:
         print(f"{ep}: {len(files)} ファイル（新しく {n}）")
 
 
+def cmd_recent(days: int = 30) -> None:
+    """毎日の自動実行用：直近の日足・信用残・空売りの報告だけを足す（買わない銘柄リストの材料）。"""
+    cal = JQ / "calendar.csv"
+    if not cal.exists() or pd.to_datetime(pd.read_csv(cal, dtype=str)["Date"]).max() < pd.Timestamp.today() + pd.Timedelta(days=7):
+        cmd_calendar(10)
+    bdays = business_days(10)[-days:]
+    for name, path, folder, param in [("日足", "/equities/bars/daily", JQ / "daily_by_date", "date"),
+                                      ("信用残", "/markets/margin-interest", JQ / "margin", "date"),
+                                      ("空売りの報告", "/markets/short-sale-report", JQ / "short_report_by_date", "disc_date")]:
+        folder.mkdir(parents=True, exist_ok=True)
+        ext = ".csv.gz" if folder.name == "daily_by_date" else ".csv"
+        todo = [d for d in bdays if not (folder / f"{ymd(d)}{ext}").exists()]
+        for d in todo:
+            rows = get(path, **{param: ymd(d)})
+            pd.DataFrame(rows).to_csv(folder / f"{ymd(d)}{ext}", index=False, encoding="utf-8",
+                                      compression="gzip" if ext.endswith(".gz") else None)
+        print(f"{name}: {len(todo)} 日分を追加（直近 {days} 営業日）")
+
+
 def cmd_ticks(years: float, codes: list[str]) -> None:
     """全銘柄のティックファイルを 1 つずつ落とし、指定銘柄だけ残して元は消す（容量を食わないため）。"""
     want = {c if len(c) == 5 else c + "0" for c in codes}
@@ -357,7 +376,7 @@ def cmd_ticks(years: float, codes: list[str]) -> None:
 def main() -> None:
     global RPM
     ap = argparse.ArgumentParser()
-    ap.add_argument("command", choices=["calendar", "master", "daily", "build", "minute", "margin", "extras", "ticks", "all"])
+    ap.add_argument("command", choices=["calendar", "master", "daily", "build", "minute", "margin", "extras", "ticks", "recent", "all"])
     ap.add_argument("--codes", default="8035,6323,5803,9984", help="ticks で残す銘柄（カンマ区切り）")
     ap.add_argument("--years", type=float, default=10)
     ap.add_argument("--all-codes", action="store_true", help="1 分足を全銘柄で取る（量が多い）")
@@ -366,6 +385,9 @@ def main() -> None:
     a = ap.parse_args()
     RPM = a.rpm
     c = a.command
+    if c == "recent":
+        cmd_recent()
+        return
     if c in ("calendar", "all"):
         cmd_calendar(a.years)
     if c in ("master", "all"):

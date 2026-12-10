@@ -344,6 +344,15 @@ def cmd_signals() -> None:
     n_cond = sum(1 for s in sigs if s.get("conditional"))
     if n_cond:
         print(f"- 窓下げの買い：選別銘柄 {n_cond} 銘柄を監視（寄りで -3% 以上下げて始まったものを、上限 {MAX_POSITIONS} 銘柄まで記録）")
+        n_earn = sum(1 for s in sigs if s.get("conditional") and s.get("note") == EARNINGS_NOTE)
+        if n_earn:
+            print(f"  うち {n_earn} 銘柄は決算の翌日のため見送り（影の記録のみ）")
+    try:  # スイング枠の「買わない銘柄リスト」（デイトレでは参考の表示だけ。条件として使うかは未検証）
+        from avoid_list import load_avoid
+
+        avoid = load_avoid(pd.Timestamp(dt.date.today()))
+    except Exception:
+        avoid = {}
     for s in sigs:
         if s.get("conditional"):
             continue
@@ -351,7 +360,8 @@ def cmd_signals() -> None:
         cond = f"／寄りが {s['trigger']:,.1f} 円以下なら" if s["trigger"] else ""
         vol = f"、荒さ {s['vol20']:.1f}%" if s.get("vol20") is not None else ""
         shadow = f"［影：{s.get('note', '上限で見送り')}］" if s.get("shadow") else ""
-        print(f"- {s['code']} {s['strategy']}：寄りで{what}{cond}（{s['reason']}{vol}、損切り {s['stop_pct'] * 100:.0f}%、引けで手仕舞い）{shadow}")
+        av = f"［参考：買わない銘柄リスト {avoid[s['code']]}］" if s["code"] in avoid else ""
+        print(f"- {s['code']} {s['strategy']}：寄りで{what}{cond}（{s['reason']}{vol}、損切り {s['stop_pct'] * 100:.0f}%、引けで手仕舞い）{shadow}{av}")
 
 
 def cmd_settle(date: str | None = None) -> None:
