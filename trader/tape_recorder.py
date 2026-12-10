@@ -1,11 +1,11 @@
 """集中銘柄の板（気配 10 本）と歩み値を、場中ずっと記録する（読み取り専用。発注は一切しません）。
 
 使うのは RSS の読み取り関数だけ:
-- RssMarket("コード.T","項目") … 現在値・出来高・最良売気配値1〜10・数量 など（1 分ごとに板を記録）
-- RssTickList(見出し,"コード.T",300) … 直近 300 本の歩み値（10 秒ごとに読み、新しい分だけ足す）
+- RssMarket("コード.T","項目") … 現在値・出来高・最良売気配値1〜10・数量 など（数秒ごとに板を記録）
+- RssTickList(見出し,"コード.T",300) … 直近 300 本の歩み値（2〜3 秒ごとに読み、新しい分だけ足す）
 
 保存先:
-    data/board/<コード>/YYYYMMDD.csv   … 1 分ごとの板
+    data/board/<コード>/YYYYMMDD.csv   … 数秒ごとの板（記録時刻・現在値詳細時刻つき）
     data/ticks/<コード>/YYYYMMDD.csv   … 歩み値（時刻・出来高・約定値）
 
 使い方（マーケットスピード II にログインし、RSS を「接続中」にした状態で）:
@@ -23,7 +23,9 @@ from rss import DATA_DIR
 from stock_profile import FOCUS
 
 START, END = dt.time(8, 55), dt.time(15, 35)
-TICK_EVERY, BOARD_EVERY = 3, 60  # 12/10: 10 秒では 9984 で約 13% 取りこぼしたので 3 秒に
+TICK_EVERY = 3  # 12/10: 10 秒では 9984 で約 13% 取りこぼしたので 3 秒に
+# 12/11: 板読みの検証のため、板も毎周期（2〜4 秒ごと）に記録する（以前は 60 秒ごと）
+BOARD_EVERY = 0
 # 約定が集中する時間帯は 3 秒ごとに読む（1 回に読めるのは直近 300 件まで）
 FAST_EVERY = 2
 FAST_WINDOWS = [(dt.time(8, 59), dt.time(9, 30)), (dt.time(12, 29), dt.time(12, 35)), (dt.time(15, 20), dt.time(15, 31))]
@@ -70,7 +72,7 @@ def read_board(board) -> pd.DataFrame:
     df = pd.DataFrame(values, columns=["コード"] + BOARD_ITEMS)
     # Excel から読むと 8035 が 8035.0 になるので、設定のコードをそのまま使う
     df["コード"] = [str(c) for c in FOCUS]
-    df.insert(0, "記録時刻", dt.datetime.now().strftime("%H:%M:%S"))
+    df.insert(0, "記録時刻", dt.datetime.now().strftime("%H:%M:%S.%f")[:-3])
     return df
 
 
@@ -210,13 +212,17 @@ def completeness(day: str, overflow: dict | None = None) -> None:
         t = t[t["約定値"].map(_is_number)]
         vol = pd.to_numeric(b["出来高"], errors="coerce").dropna()
         tv = pd.to_numeric(t["出来高"], errors="coerce").sum()
-        # 板は 1 分ごとなので、最初の板の時刻より後の歩み値だけを比べる
-        first = str(b["記録時刻"].iloc[0])
+        # 最初の板の時刻より後の歩み値だけを比べる
+        first = str(b["記録時刻"].iloc[0])[:8]
         tv_after = pd.to_numeric(t.loc[t["時刻"] > first, "出来高"], errors="coerce").sum()
         inc = vol.iloc[-1] - vol.iloc[0] if len(vol) > 1 else 0
         ratio = f"{tv_after / inc * 100:.0f}%" if inc > 0 else "—"
         ov = (overflow or {}).get(code, 0)
-        print(f"{code}: 板 {len(b)} 回、歩み値 {len(t)} 件（出来高 {tv:,.0f}）、点検 {ratio}、取りこぼしの疑い {ov} 回")
+        ts = pd.to_datetime(day + " " + b["記録時刻"].astype(str), format="mixed", errors="coerce").dropna()
+        gap = ts.diff().dt.total_seconds()
+        gap = gap[gap < 1800]  # 昼休みの空きは除く
+        gs = f"、板の間隔 中央 {gap.median():.1f} 秒・最大 {gap.max():.0f} 秒" if len(gap) else ""
+        print(f"{code}: 板 {len(b)} 回{gs}、歩み値 {len(t)} 件（出来高 {tv:,.0f}）、点検 {ratio}、取りこぼしの疑い {ov} 回")
 
 
 if __name__ == "__main__":
