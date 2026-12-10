@@ -125,7 +125,8 @@ def business_days(years: float) -> list[pd.Timestamp]:
     if not path.exists() or pd.to_datetime(pd.read_csv(path, dtype=str)["Date"]).min() > start + pd.Timedelta(days=7):
         cmd_calendar(years)  # ない、または短い期間で作ったものなら作り直す
     cal = pd.read_csv(path, dtype=str)
-    days = pd.to_datetime(cal.loc[cal["HolDiv"] != "0", "Date"])
+    # 1=営業日、2=半日立会。3 は「祝日取引（先物だけ）」で株は休み（2022-09 から）
+    days = pd.to_datetime(cal.loc[cal["HolDiv"].isin(["1", "2"]), "Date"])
     return [d for d in days if start <= d < pd.Timestamp.today().normalize()]
 
 
@@ -190,7 +191,13 @@ def cmd_build() -> None:
     if not files:
         sys.exit("先に daily を実行してください")
     cols = ["Date", "Code", "AdjO", "AdjH", "AdjL", "AdjC", "AdjVo"]
-    df = pd.concat([pd.read_csv(f, dtype=str, usecols=lambda c: c in cols) for f in files], ignore_index=True)
+    parts = []
+    for f in files:
+        try:
+            parts.append(pd.read_csv(f, dtype=str, usecols=lambda c: c in cols))
+        except pd.errors.EmptyDataError:  # 休日などで中身が空のファイルは飛ばす
+            continue
+    df = pd.concat(parts, ignore_index=True)
     df = df.dropna(subset=["AdjO", "AdjH", "AdjL", "AdjC"])  # 売買のなかった日は除く
     issues = JQ / "issues.csv"
     if issues.exists():  # ETF・REIT など（業種コード 9999）を除き、普通の株だけにする
