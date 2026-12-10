@@ -43,8 +43,8 @@ GAPDOWN = -0.03  # 寄りで -3% 以上の窓下げ → 寄りで買い、引け
 GAPDOWN_STOP = 0.03
 EXHAUST = 0.05  # 前日 +5% 以上 → 翌日寄りで売り（空売り）、引けで買い戻し
 EXHAUST_STOP = 0.03
-# 1 回の損切りで失うのは資金の 1% まで（12/10: 一律 100 株だと 6532 で 4.5%、8035 で 2.5% になったため）
-RISK_PER_TRADE = 0.01
+# 1 回の損切りで失うのは資金の 2% まで（12/10: 一律 100 株だと 6532 で 4.5%、8035 で 2.5% になったため）
+RISK_PER_TRADE = 0.02  # 12/10 Rihito が 2% を選択
 MAX_NOTIONAL = CAPITAL  # 1 銘柄に使う金額の上限
 MAX_POSITIONS = 5
 MAX_POSITIONS_PER_SECTOR = 2
