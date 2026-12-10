@@ -49,6 +49,10 @@ MAX_NOTIONAL = CAPITAL  # 1 銘柄に使う金額の上限
 # 12/10 全銘柄・10 年（J-Quants）の検証で決めた条件（前半 5 年・後半 5 年とも PF 1 超）
 TOPIX_FLOOR = -0.01  # 前日の TOPIX が -1% より悪い日は、窓下げの買いと急落の戻りを見送る（PF 1.04→1.18 / 1.08→1.25）
 EXHAUST_MIN_GAP = 0.01  # 寄り天売りは、寄りが前日終値より +1% 以上高く始まったときだけ（PF 0.93→1.13）
+# 値動きの荒さ（前日までの 20 日の日次騰落率の標準偏差、%）。境目は J-Quants 2017〜2021 年の 3 分位（12/11 追加）
+EXHAUST_MIN_VOL = 3.9  # 寄り天売りは荒い銘柄だけ（荒い PF 1.22/1.23、おとなしい 0.91/1.11）
+PANIC_MIN_VOL = 3.1  # 急落の戻りは中以上の荒さ（荒い 1.42/1.26、おとなしい 1.20/1.02）
+GAPDOWN_VOL_BAND = (2.2, 4.2)  # 窓下げの買いは中くらいの荒さを優先（中 1.28/1.32）
 MAX_POSITIONS = 5
 MAX_POSITIONS_PER_SECTOR = 2
 
@@ -77,6 +81,11 @@ def prev_trading_day(date: pd.Timestamp, core_last: list[pd.Timestamp]) -> pd.Ti
         if cal is not None and cal < weekday_prev - pd.Timedelta(days=4):
             return None
     return cal
+
+
+def vol20(d: pd.DataFrame) -> float:
+    """前日までの 20 日の日次騰落率の標準偏差（%）。d は前日までのデータ。"""
+    return float(d["close"].pct_change().iloc[-20:].std() * 100)
 
 
 def topix_prev_return(expected: pd.Timestamp) -> float | None:
@@ -142,7 +151,10 @@ def make_signals(date: dt.date | None = None) -> list[dict]:
         ma = d["close"].rolling(25).mean().iloc[-1]
         dev = prev_close / ma - 1
         if dev <= PANIC_DEVIATION:
-            out.append({**({} if buy_ok else {"shadow": True, "note": "前日TOPIX -1%未満で見送り"}), "date": date.strftime("%Y-%m-%d"), "code": code, "strategy": "panic", "side": 1, "basis_date": f"{expected:%Y-%m-%d}",
+            v = vol20(d)
+            skip_note = ("前日TOPIX -1%未満で見送り" if not buy_ok else
+                         f"荒さ {v:.1f}% < {PANIC_MIN_VOL} で見送り" if v < PANIC_MIN_VOL else None)
+            out.append({**({"shadow": True, "note": skip_note} if skip_note else {}), "vol20": round(v, 2), "date": date.strftime("%Y-%m-%d"), "code": code, "strategy": "panic", "side": 1, "basis_date": f"{expected:%Y-%m-%d}",
                         "reason": f"25日線から {dev * 100:.1f}%", "trigger": round(prev_close * (1 + PANIC_GAP), 1),
                         "priority": 1 + abs(dev),
                         "prev_close": prev_close, "stop_pct": PANIC_STOP})
@@ -186,15 +198,17 @@ def broad_signals(date: pd.Timestamp, skip: set[str], expected: pd.Timestamp | N
             stale += 1
             continue
         prev_close, chg = d["close"].iloc[-1], d["close"].iloc[-1] / d["close"].iloc[-2] - 1
+        v = vol20(d)
         base = {"date": date.strftime("%Y-%m-%d"), "code": code, "prev_close": prev_close,
-                "basis_date": expected.strftime("%Y-%m-%d")}
+                "basis_date": expected.strftime("%Y-%m-%d"), "vol20": round(v, 2)}
         if code not in skip:
             out.append({**base, **({} if buy_ok else {"shadow": True, "note": "前日TOPIX -1%未満で見送り"}),
                         "strategy": "gapdown", "side": 1, "reason": "寄りで -3% 以上の窓下げなら",
                         "trigger": round(prev_close * (1 + GAPDOWN), 1), "priority": 0.9, "stop_pct": GAPDOWN_STOP,
                         "conditional": True})
         if chg >= EXHAUST:
-            out.append({**base, "strategy": "exhaust", "side": -1,
+            out.append({**base, **({"shadow": True, "note": f"荒さ {v:.1f}% < {EXHAUST_MIN_VOL} で見送り"} if v < EXHAUST_MIN_VOL else {}),
+                        "strategy": "exhaust", "side": -1,
                         "reason": f"前日 {chg * 100:+.1f}% の大陽線／寄りが {prev_close * (1 + EXHAUST_MIN_GAP):,.1f} 円以上なら",
                         "trigger": round(prev_close * (1 + EXHAUST_MIN_GAP), 1), "trigger_dir": "above", "priority": 0.5 + chg, "stop_pct": EXHAUST_STOP})
     if stale:
@@ -293,7 +307,9 @@ def cmd_signals() -> None:
             continue
         what = "買い" if s["side"] > 0 else "売り"
         cond = f"／寄りが {s['trigger']:,.1f} 円以下なら" if s["trigger"] else ""
-        print(f"- {s['code']} {s['strategy']}：寄りで{what}{cond}（{s['reason']}、損切り {s['stop_pct'] * 100:.0f}%、引けで手仕舞い）")
+        vol = f"、荒さ {s['vol20']:.1f}%" if s.get("vol20") is not None else ""
+        shadow = f"［影：{s.get('note', '上限で見送り')}］" if s.get("shadow") else ""
+        print(f"- {s['code']} {s['strategy']}：寄りで{what}{cond}（{s['reason']}{vol}、損切り {s['stop_pct'] * 100:.0f}%、引けで手仕舞い）{shadow}")
 
 
 def cmd_settle(date: str | None = None) -> None:
@@ -326,7 +342,9 @@ def cmd_settle(date: str | None = None) -> None:
         rows.append(r)
     # 窓下げの買いは、残りの枠の分だけ、下げの大きい順に入ったことにする
     room = max(0, MAX_POSITIONS - sum(1 for r in rows if r["entered"] and not r.get("shadow")))
-    ranked = [r for _, r in sorted(gapdowns, key=lambda x: x[0])]
+    # 中くらいの荒さの銘柄を優先し、その中では下げの大きい順
+    lo, hi = GAPDOWN_VOL_BAND
+    ranked = [r for _, r in sorted(gapdowns, key=lambda x: (not (lo <= float(x[1].get("vol20", 0)) <= hi), x[0]))]
     over = [r for r in ranked if r.get("shadow")]  # 値段が高くリスク上限を超えるもの（枠を使わない）
     ranked = [r for r in ranked if not r.get("shadow")]
     rows += ranked[:room] + [{**r, "shadow": True} for r in ranked[room:]] + over
