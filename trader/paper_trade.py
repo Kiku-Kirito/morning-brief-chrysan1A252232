@@ -55,6 +55,9 @@ PANIC_MIN_VOL = 3.1  # 急落の戻りは中以上の荒さ（荒い 1.42/1.26�
 GAPDOWN_VOL_BAND = (2.2, 4.2)  # 窓下げの買いは中くらいの荒さを優先（中 1.28/1.32）
 MAX_POSITIONS = 5
 MAX_POSITIONS_PER_SECTOR = 2
+# 12/11 Rihito 承認：決算の反応日（発表後、最初の寄り付きの日）の窓下げは買わない（影の記録のみ）。
+# J-Quants 10 年：反応日 PF 0.93（前半 0.85／後半 1.01）、それ以外の日 1.24（1.23／1.25）
+EARNINGS_NOTE = "決算の翌日（反応日）で見送り"
 
 
 def today() -> str:
@@ -99,6 +102,39 @@ def topix_prev_return(expected: pd.Timestamp) -> float | None:
         return None
     prev = c[c.index < expected]
     return float(c.loc[expected] / prev.iloc[-1] - 1) if len(prev) else None
+
+
+def _code4(c: str) -> str:
+    c = str(c).strip()
+    return c[:4] if len(c) == 5 and c.endswith("0") else c
+
+
+def earnings_reaction_codes(date: pd.Timestamp, expected: pd.Timestamp, fresh: bool = False) -> set[str] | None:
+    """今日（date）が「決算の反応日」になる銘柄。前営業日 expected の 9:00 より後〜今日の 9:00 より前に
+    決算短信などを出した銘柄（J-Quants /fins/summary）と、予定日が expected だった銘柄（/fins/earnings-date、
+    短信データの反映が遅れたときの予備）。取れなければ None。結果は data/jq/earn_react に保存して使い回す。"""
+    cache = DATA_DIR / "jq" / "earn_react" / f"{date:%Y%m%d}_{expected:%Y%m%d}.json"
+    if cache.exists() and not fresh:  # 夕方の付け合わせでは、朝より後に反映された分も拾うため取り直す
+        return set(json.loads(cache.read_text(encoding="utf-8")))
+    try:
+        import jquants_fetch as jq
+
+        lo, hi = expected + pd.Timedelta(hours=9), date + pd.Timedelta(hours=9)
+        codes = set()
+        for day in pd.date_range(expected, date):
+            for r in jq.get("/fins/summary", date=f"{day:%Y-%m-%d}"):
+                t = pd.Timestamp(f"{r.get('DiscDate', '')} {r.get('DiscTime') or '00:00:00'}")
+                if lo < t < hi:
+                    codes.add(_code4(r.get("Code", "")))
+        for r in jq.get("/fins/earnings-date", scheduled_date=f"{expected:%Y-%m-%d}"):
+            codes.add(_code4(r.get("Code", "")))
+    except (Exception, SystemExit) as e:  # キーがない・通信できないなど
+        print(f"決算の予定が確かめられませんでした（{e}）。夕方の付け合わせでもう一度確かめます")
+        return None
+    codes.discard("")
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    cache.write_text(json.dumps(sorted(codes)), encoding="utf-8")
+    return codes
 
 
 def make_signals(date: dt.date | None = None) -> list[dict]:
@@ -184,6 +220,9 @@ def broad_signals(date: pd.Timestamp, skip: set[str], expected: pd.Timestamp | N
     if expected is None:
         print("前営業日が分からないため、選別銘柄のシグナルは出しません")
         return []
+    earn = earnings_reaction_codes(date, expected)
+    if earn:
+        print(f"決算の反応日にあたる銘柄が {len(earn)} あります（窓下げの買いは見送り、影の記録のみ）")
     out, stale = [], 0
     for code, sector in sectors.items():
         SECTORS.setdefault(code, sector)
@@ -202,7 +241,10 @@ def broad_signals(date: pd.Timestamp, skip: set[str], expected: pd.Timestamp | N
         base = {"date": date.strftime("%Y-%m-%d"), "code": code, "prev_close": prev_close,
                 "basis_date": expected.strftime("%Y-%m-%d"), "vol20": round(v, 2)}
         if code not in skip:
-            out.append({**base, **({} if buy_ok else {"shadow": True, "note": "前日TOPIX -1%未満で見送り"}),
+            skip_note = ("前日TOPIX -1%未満で見送り" if not buy_ok else
+                         EARNINGS_NOTE if earn and code in earn else None)
+            out.append({**base, **({"shadow": True, "note": skip_note} if skip_note else {}),
+                        **({"earn_checked": earn is not None}),
                         "strategy": "gapdown", "side": 1, "reason": "寄りで -3% 以上の窓下げなら",
                         "trigger": round(prev_close * (1 + GAPDOWN), 1), "priority": 0.9, "stop_pct": GAPDOWN_STOP,
                         "conditional": True})
@@ -319,6 +361,15 @@ def cmd_settle(date: str | None = None) -> None:
         return
     sigs = json.loads(path.read_text(encoding="utf-8"))
     rows, gapdowns = [], []
+    # 朝に決算の予定が確かめられなかった（または後から短信が反映された）分を、付け合わせの前に確かめ直す
+    earn_cache: dict = {}
+    for s in sigs:
+        if s.get("strategy") == "gapdown" and not s.get("shadow") and s.get("basis_date"):
+            key = (s["date"], s["basis_date"])
+            if key not in earn_cache:
+                earn_cache[key] = earnings_reaction_codes(pd.Timestamp(s["date"]), pd.Timestamp(s["basis_date"]), fresh=True)
+            if earn_cache[key] and s["code"] in earn_cache[key]:
+                s["shadow"], s["note"] = True, EARNINGS_NOTE
     for s in sigs:
         try:
             d = load_any(s["code"])
