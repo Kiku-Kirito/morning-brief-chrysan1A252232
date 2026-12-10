@@ -50,6 +50,15 @@ _last = [0.0]
 
 def api_key() -> str:
     k = os.environ.get("JQUANTS_API_KEY", "").strip()
+    if not k and sys.platform == "win32":
+        # setx で保存した値は、すでに開いている画面には届かないので、Windows の保存場所から直接読む
+        try:
+            import winreg
+
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as reg:
+                k = str(winreg.QueryValueEx(reg, "JQUANTS_API_KEY")[0]).strip()
+        except OSError:
+            k = ""
     if not k:
         sys.exit("環境変数 JQUANTS_API_KEY が設定されていません。\n"
                  "PowerShell で  $env:JQUANTS_API_KEY = \"（APIキー）\"  を実行してから、同じ画面で動かしてください。")
