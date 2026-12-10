@@ -23,9 +23,9 @@ from rss import DATA_DIR
 from stock_profile import FOCUS
 
 START, END = dt.time(8, 55), dt.time(15, 35)
-TICK_EVERY, BOARD_EVERY = 10, 60
+TICK_EVERY, BOARD_EVERY = 3, 60  # 12/10: 10 秒では 9984 で約 13% 取りこぼしたので 3 秒に
 # 約定が集中する時間帯は 3 秒ごとに読む（1 回に読めるのは直近 300 件まで）
-FAST_EVERY = 3
+FAST_EVERY = 2
 FAST_WINDOWS = [(dt.time(8, 59), dt.time(9, 30)), (dt.time(12, 29), dt.time(12, 35)), (dt.time(15, 20), dt.time(15, 31))]
 TICK_ROWS = 300
 
@@ -171,7 +171,8 @@ def main() -> None:
                 try:
                     t = read_ticks(sh, code, refresh=False)
                     # 300 件いっぱいで、一番古い約定が前回の最新より新しい → 間を取りこぼした可能性
-                    if len(t) >= TICK_ROWS and code in last_tick and t["時刻"].min() > last_tick[code]:
+                    # 300 件に満たなくても、一番古い約定が前回の最新より新しければ間が抜けている
+                    if len(t) and code in last_tick and t["時刻"].min() > last_tick[code]:
                         overflow[code] += 1
                         print(f"{code} 歩み値: {last_tick[code]}〜{t['時刻'].min()} の間を取りこぼした可能性")
                     if len(t):

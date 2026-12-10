@@ -43,6 +43,9 @@ GAPDOWN = -0.03  # 寄りで -3% 以上の窓下げ → 寄りで買い、引け
 GAPDOWN_STOP = 0.03
 EXHAUST = 0.05  # 前日 +5% 以上 → 翌日寄りで売り（空売り）、引けで買い戻し
 EXHAUST_STOP = 0.03
+# 1 回の損切りで失うのは資金の 1% まで（12/10: 一律 100 株だと 6532 で 4.5%、8035 で 2.5% になったため）
+RISK_PER_TRADE = 0.01
+MAX_NOTIONAL = CAPITAL  # 1 銘柄に使う金額の上限
 MAX_POSITIONS = 5
 MAX_POSITIONS_PER_SECTOR = 2
 
@@ -199,6 +202,11 @@ def limit_positions(sigs: list[dict]) -> list[dict]:
     kept, per_sector, shadow = [], {}, []
     for s in sorted(sigs, key=lambda x: -x["priority"]):
         sector = SECTORS.get(s["code"], "")
+        if size_shares(float(s["prev_close"]), s["stop_pct"]) == 0:
+            # 値段が高く、100 株でも 1 回のリスクが上限を超える → 枠を使わず影の記録へ
+            shadow.append({**{k: v for k, v in s.items() if k != "priority"}, "shadow": True,
+                           "note": "100株でもリスク上限超え（影）"})
+            continue
         if len(kept) >= MAX_POSITIONS or per_sector.get(sector, 0) >= MAX_POSITIONS_PER_SECTOR:
             # 見送ったものも「影の記録」として残し、入っていたらどうだったかを学ぶ
             shadow.append({**{k: v for k, v in s.items() if k != "priority"}, "shadow": True})
@@ -219,12 +227,25 @@ def settle_one(sig: dict, bar: pd.Series) -> dict | None:
     hit = bar["low"] <= stop if side > 0 else bar["high"] >= stop
     exit_px = (stop if hit else bar["close"]) * (1 - SLIPPAGE * side)
     ret = (exit_px / entry - 1) * side
-    # 最小単位の 100 株で記録し、そのとき 1 回で資金の何 % を失いうるかも残す
-    shares = 100
+    # 株数は 1 回のリスクが資金の 1% 以内になるように決め、そのとき 1 回で資金の何 % を失いうるかも残す
+    shares = size_shares(o, sig["stop_pct"])
+    if shares == 0:
+        # 100 株でもリスクか金額が上限を超える → 入らない。成績（%）は影の記録として残す
+        shares, over = 100, True
+    else:
+        over = False
     risk_pct = o * sig["stop_pct"] * shares / CAPITAL * 100
     return {**sig, "entered": True, "open": float(o), "close": float(bar["close"]), "pnl_pct": round(float(ret) * 100, 3),
             "shares": shares, "pnl_yen": int(round((exit_px - entry) * side * shares)),
-            "risk_pct": round(float(risk_pct), 2), "exit": "損切り" if hit else "大引け"}
+            "risk_pct": round(float(risk_pct), 2), "exit": "損切り" if hit else "大引け",
+            **({"shadow": True, "note": "100株でもリスク上限超え（影）"} if over else {})}
+
+
+def size_shares(price: float, stop_pct: float) -> int:
+    """1 回の損切りが資金の RISK_PER_TRADE 以内、金額が MAX_NOTIONAL 以内になる株数（100 株単位）。買えなければ 0。"""
+    by_risk = CAPITAL * RISK_PER_TRADE / (price * stop_pct)
+    by_cash = MAX_NOTIONAL / price
+    return int(min(by_risk, by_cash) // 100) * 100
 
 
 def cmd_signals() -> None:
@@ -276,7 +297,9 @@ def cmd_settle(date: str | None = None) -> None:
     # 窓下げの買いは、残りの枠の分だけ、下げの大きい順に入ったことにする
     room = max(0, MAX_POSITIONS - sum(1 for r in rows if r["entered"] and not r.get("shadow")))
     ranked = [r for _, r in sorted(gapdowns, key=lambda x: x[0])]
-    rows += ranked[:room] + [{**r, "shadow": True} for r in ranked[room:]]
+    over = [r for r in ranked if r.get("shadow")]  # 値段が高くリスク上限を超えるもの（枠を使わない）
+    ranked = [r for r in ranked if not r.get("shadow")]
+    rows += ranked[:room] + [{**r, "shadow": True} for r in ranked[room:]] + over
     if len(gapdowns) > room:
         print(f"（窓下げの買いは {len(gapdowns)} 銘柄が成立、枠の {room} 銘柄だけ記録）")
     scores = news_scores(rows[0]["date"]) if rows else {}
@@ -294,7 +317,7 @@ def cmd_settle(date: str | None = None) -> None:
     for r in rows:
         r["shadow"] = bool(r.get("shadow", False))
     for r in [r for r in rows if not r["shadow"]]:
-        extra = f"、100株で1回の最大損失は資金の {r['risk_pct']}%" if r.get("risk_pct") else ""
+        extra = f"、{r.get('shares', 100)}株で1回の最大損失は資金の {r['risk_pct']}%" if r.get("risk_pct") else ""
         print(f"- {r['code']} {r['strategy']}: {r['exit']} {r['pnl_pct']:+.2f}%（{r['pnl_yen']:+,} 円{extra}）")
     if not rows:
         print("今日のシグナルはありませんでした")
