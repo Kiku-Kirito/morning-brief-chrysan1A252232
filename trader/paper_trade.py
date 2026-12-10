@@ -46,6 +46,9 @@ EXHAUST_STOP = 0.03
 # 1 回の損切りで失うのは資金の 2% まで（12/10: 一律 100 株だと 6532 で 4.5%、8035 で 2.5% になったため）
 RISK_PER_TRADE = 0.02  # 12/10 Rihito が 2% を選択
 MAX_NOTIONAL = CAPITAL  # 1 銘柄に使う金額の上限
+# 12/10 全銘柄・10 年（J-Quants）の検証で決めた条件（前半 5 年・後半 5 年とも PF 1 超）
+TOPIX_FLOOR = -0.01  # 前日の TOPIX が -1% より悪い日は、窓下げの買いと急落の戻りを見送る（PF 1.04→1.18 / 1.08→1.25）
+EXHAUST_MIN_GAP = 0.01  # 寄り天売りは、寄りが前日終値より +1% 以上高く始まったときだけ（PF 0.93→1.13）
 MAX_POSITIONS = 5
 MAX_POSITIONS_PER_SECTOR = 2
 
@@ -76,6 +79,19 @@ def prev_trading_day(date: pd.Timestamp, core_last: list[pd.Timestamp]) -> pd.Ti
     return cal
 
 
+def topix_prev_return(expected: pd.Timestamp) -> float | None:
+    """前営業日（expected）の TOPIX の騰落率。TOPIX 連動 ETF（1306）の終値で代用する。分からなければ None。"""
+    path = DATA_DIR / "us" / "TOPIX_ETF.csv"
+    if not path.exists():
+        return None
+    c = pd.read_csv(path, index_col=0, parse_dates=True)["close"].dropna()
+    c.index = c.index.normalize()
+    if expected not in c.index:
+        return None
+    prev = c[c.index < expected]
+    return float(c.loc[expected] / prev.iloc[-1] - 1) if len(prev) else None
+
+
 def make_signals(date: dt.date | None = None) -> list[dict]:
     date = pd.Timestamp(date or dt.date.today())
     core = {}
@@ -89,6 +105,12 @@ def make_signals(date: dt.date | None = None) -> list[dict]:
         print("前営業日が確かめられないため、今日はシグナルを出しません（データが古い可能性）")
         return []
     print(f"前営業日 = {expected:%Y-%m-%d}。この日の日足がそろっている銘柄だけでシグナルを出します")
+    tpx = topix_prev_return(expected)
+    buy_ok = tpx is not None and tpx > TOPIX_FLOOR
+    if tpx is None:
+        print("前営業日の TOPIX が分からないため、窓下げの買いと急落の戻りは見送ります")
+    elif not buy_ok:
+        print(f"前営業日の TOPIX が {tpx * 100:+.1f}%（-1% より悪い）ため、窓下げの買いと急落の戻りは見送ります（影の記録のみ）")
     us = {n: load_us(n) for n in US_FACTORS if (DATA_DIR / "us" / f"{n}.csv").exists()}
     out = []
     for code, d in core.items():
@@ -120,11 +142,11 @@ def make_signals(date: dt.date | None = None) -> list[dict]:
         ma = d["close"].rolling(25).mean().iloc[-1]
         dev = prev_close / ma - 1
         if dev <= PANIC_DEVIATION:
-            out.append({"date": date.strftime("%Y-%m-%d"), "code": code, "strategy": "panic", "side": 1, "basis_date": f"{expected:%Y-%m-%d}",
+            out.append({**({} if buy_ok else {"shadow": True, "note": "前日TOPIX -1%未満で見送り"}), "date": date.strftime("%Y-%m-%d"), "code": code, "strategy": "panic", "side": 1, "basis_date": f"{expected:%Y-%m-%d}",
                         "reason": f"25日線から {dev * 100:.1f}%", "trigger": round(prev_close * (1 + PANIC_GAP), 1),
                         "priority": 1 + abs(dev),
                         "prev_close": prev_close, "stop_pct": PANIC_STOP})
-    out += broad_signals(date, {s["code"] for s in out if s["strategy"] == "panic"}, expected)
+    out += broad_signals(date, {s["code"] for s in out if s["strategy"] == "panic"}, expected, buy_ok)
     return limit_positions(out)
 
 
@@ -137,7 +159,7 @@ def load_any(code: str) -> pd.DataFrame:
     return load_daily_any(code, DATA_DIR, "screen")
 
 
-def broad_signals(date: pd.Timestamp, skip: set[str], expected: pd.Timestamp | None) -> list[dict]:
+def broad_signals(date: pd.Timestamp, skip: set[str], expected: pd.Timestamp | None, buy_ok: bool = True) -> list[dict]:
     """選別銘柄（data/screen）で、窓下げの買いと大陽線翌日の売りを出す。
     expected（前営業日）の足がない銘柄は出さない。12/09 に、12/04 で止まった日足から
     「前日 +7.6%」と誤判定したため（実際は 12/04 の値動き）。"""
@@ -167,12 +189,14 @@ def broad_signals(date: pd.Timestamp, skip: set[str], expected: pd.Timestamp | N
         base = {"date": date.strftime("%Y-%m-%d"), "code": code, "prev_close": prev_close,
                 "basis_date": expected.strftime("%Y-%m-%d")}
         if code not in skip:
-            out.append({**base, "strategy": "gapdown", "side": 1, "reason": "寄りで -3% 以上の窓下げなら",
+            out.append({**base, **({} if buy_ok else {"shadow": True, "note": "前日TOPIX -1%未満で見送り"}),
+                        "strategy": "gapdown", "side": 1, "reason": "寄りで -3% 以上の窓下げなら",
                         "trigger": round(prev_close * (1 + GAPDOWN), 1), "priority": 0.9, "stop_pct": GAPDOWN_STOP,
                         "conditional": True})
         if chg >= EXHAUST:
-            out.append({**base, "strategy": "exhaust", "side": -1, "reason": f"前日 {chg * 100:+.1f}% の大陽線",
-                        "trigger": None, "priority": 0.5 + chg, "stop_pct": EXHAUST_STOP})
+            out.append({**base, "strategy": "exhaust", "side": -1,
+                        "reason": f"前日 {chg * 100:+.1f}% の大陽線／寄りが {prev_close * (1 + EXHAUST_MIN_GAP):,.1f} 円以上なら",
+                        "trigger": round(prev_close * (1 + EXHAUST_MIN_GAP), 1), "trigger_dir": "above", "priority": 0.5 + chg, "stop_pct": EXHAUST_STOP})
     if stale:
         print(f"（選別銘柄のうち {stale} 銘柄は前営業日 {expected:%Y-%m-%d} の日足がなく、シグナルを出していません）")
     return out
@@ -202,6 +226,9 @@ def limit_positions(sigs: list[dict]) -> list[dict]:
     kept, per_sector, shadow = [], {}, []
     for s in sorted(sigs, key=lambda x: -x["priority"]):
         sector = SECTORS.get(s["code"], "")
+        if s.get("shadow"):  # 条件（前日の TOPIX など）で最初から見送りのもの。枠は使わない
+            shadow.append({k: v for k, v in s.items() if k != "priority"})
+            continue
         if size_shares(float(s["prev_close"]), s["stop_pct"]) == 0:
             # 値段が高く、100 株でも 1 回のリスクが上限を超える → 枠を使わず影の記録へ
             shadow.append({**{k: v for k, v in s.items() if k != "priority"}, "shadow": True,
@@ -220,8 +247,11 @@ def limit_positions(sigs: list[dict]) -> list[dict]:
 
 def settle_one(sig: dict, bar: pd.Series) -> dict | None:
     side, o = sig["side"], bar["open"]
-    if sig["trigger"] is not None and o > sig["trigger"]:
-        return {**sig, "entered": False, "pnl_pct": 0.0, "pnl_yen": 0, "exit": "条件不成立（寄りが下がらず）"}
+    if sig["trigger"] is not None:
+        if sig.get("trigger_dir") == "above" and o < sig["trigger"]:
+            return {**sig, "entered": False, "pnl_pct": 0.0, "pnl_yen": 0, "exit": "条件不成立（寄りが +1% に届かず）"}
+        if sig.get("trigger_dir") != "above" and o > sig["trigger"]:
+            return {**sig, "entered": False, "pnl_pct": 0.0, "pnl_yen": 0, "exit": "条件不成立（寄りが下がらず）"}
     entry = o * (1 + SLIPPAGE * side)
     stop = o * (1 - sig["stop_pct"] * side)
     hit = bar["low"] <= stop if side > 0 else bar["high"] >= stop
