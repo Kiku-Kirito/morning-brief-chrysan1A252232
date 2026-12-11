@@ -186,7 +186,8 @@ def append(path, df: pd.DataFrame, keys=None) -> int:
     return len(df)
 
 
-OPEN_SNAPSHOTS = [dt.time(9, 6), dt.time(9, 20)]  # 寄りがつくのが遅い日（全体が売られる日）もあるので 2 回
+OPEN_SNAPSHOTS = [dt.time(9, 6), dt.time(9, 20)]
+OPEN_BATCH = 400  # 寄りがつくのが遅い日（全体が売られる日）もあるので 2 回
 
 
 def snapshot_opens(book, day: str, label: str) -> None:
@@ -208,20 +209,29 @@ def snapshot_opens(book, day: str, label: str) -> None:
         sh = book.sheets["OPENS"]
     except Exception:
         sh = book.sheets.add("OPENS")
+    # 楽天の RSS は一度に見られる銘柄がおよそ 500 まで（12/11 に 853 銘柄で「表示銘柄数超過」を確認）。
+    # 板・歩み値の分も使うので、OPEN_BATCH 銘柄ずつ式を書いて読み、消してから次へ
+    parts = []
+    for b0 in range(0, len(codes), OPEN_BATCH):
+        batch = codes[b0:b0 + OPEN_BATCH]
+        n = len(batch)
+        sh.range("A1").value = ["コード", "始値", "前日終値", "現在値"]
+        sh.range("A2").options(transpose=True).value = batch
+        sh.range(f"B2:D{n + 1}").formula = [[f'=RssMarket("{c}.T","始値")', f'=RssMarket("{c}.T","前日終値")',
+                                             f'=RssMarket("{c}.T","現在値")'] for c in batch]
+        t0 = time.time()
+        while time.time() - t0 < 30:  # 値が入るまで最大 30 秒
+            time.sleep(3)
+            vals = sh.range(f"C2:C{n + 1}").value
+            if sum(1 for v in vals if _is_number(v)) >= 0.95 * n:
+                break
+        rows = sh.range(f"A2:D{n + 1}").value
+        part = pd.DataFrame(rows, columns=["コード", "始値", "前日終値", "現在値"])
+        part["コード"] = batch
+        parts.append(part)
+        sh.range(f"A2:D{n + 1}").clear_contents()
+    df = pd.concat(parts, ignore_index=True)
     n = len(codes)
-    sh.range("A1").value = ["コード", "始値", "前日終値", "現在値"]
-    sh.range("A2").options(transpose=True).value = codes
-    sh.range(f"B2:D{n + 1}").formula = [[f'=RssMarket("{c}.T","始値")', f'=RssMarket("{c}.T","前日終値")',
-                                         f'=RssMarket("{c}.T","現在値")'] for c in codes]
-    t0 = time.time()
-    while time.time() - t0 < 60:  # 値が入るまで最大 60 秒
-        time.sleep(5)
-        vals = sh.range(f"C2:C{n + 1}").value
-        if sum(1 for v in vals if _is_number(v)) >= 0.9 * n:
-            break
-    rows = sh.range(f"A2:D{n + 1}").value
-    df = pd.DataFrame(rows, columns=["コード", "始値", "前日終値", "現在値"])
-    df["コード"] = codes
     df.insert(0, "記録時刻", dt.datetime.now().strftime("%H:%M:%S"))
     out = DATA_DIR / "open_snapshot" / f"{day}_{label}.csv"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -230,7 +240,6 @@ def snapshot_opens(book, day: str, label: str) -> None:
     opened = int(df["始値"].map(_is_number).sum())
     print(f"{dt.datetime.now():%H:%M:%S} 寄り付きの記録（{label}）: {n} 銘柄中、前日終値 {got}・始値 {opened} を取得"
           + (" ★半分も取れていません" if got < n / 2 else ""))
-    sh.range(f"B2:D{n + 1}").clear_contents()
 
 
 def main() -> None:
