@@ -33,6 +33,7 @@ CAPITAL, RISK, STOP = 1_000_000, 0.02, 0.03
 MAX_POS, MAX_SECTOR = 5, 2
 QUOTA = {"panic": 2, "gapdown": 2, "exhaust": 1}
 ORDER = ["panic", "gapdown", "exhaust"]
+LIQUID_COUNT: dict = {}
 
 
 def load_topix() -> pd.Series:
@@ -110,6 +111,8 @@ def candidates(cost: float) -> pd.DataFrame:
         liquid = turn >= 5e8
         buy_ok = tprev > -0.01
         code = p.stem
+        for i in np.flatnonzero(np.nan_to_num(liquid, nan=0).astype(bool)):
+            LIQUID_COUNT[idx[i]] = LIQUID_COUNT.get(idx[i], 0) + 1
         for strat, side, mask, prio in [
             ("panic", 1, liquid & (dev <= -0.10) & (gap <= -0.02) & buy_ok & (vol20 >= 3.1), 1 + np.abs(dev)),
             ("gapdown", 1, liquid & (gap <= -0.03) & buy_ok, gap),
@@ -188,12 +191,53 @@ def summarize(name: str, t: pd.DataFrame, all_days: pd.DatetimeIndex) -> dict:
             "勝ち越した年": f"{int((daily.groupby(daily.index.year).sum() > 0).sum())}/{daily.index.year.nunique()}"}
 
 
+def breadth(df: pd.DataFrame, subset: int, seed: int = 0) -> None:
+    """「同じ日に条件を満たした銘柄の数」で成績を分ける。朝に見られるのは約 200 銘柄なので、
+    毎年ランダムに subset 銘柄を選び、その中で数えたときにも同じ傾向が出るか、線を前半で決めて後半で確かめる。"""
+    days = pd.DatetimeIndex(sorted(df["date"].unique()))
+    half = days[len(days) // 2]
+    rng = np.random.default_rng(seed)
+    liquid_codes = df.groupby(df["date"].dt.year)["code"].unique()
+    pick = {y: set(rng.choice(c, size=min(subset, len(c)), replace=False)) for y, c in liquid_codes.items()}
+    sub = df[[c in pick[d.year] for c, d in zip(df["code"], df["date"])]]
+
+    def pf(x):
+        w, l = x[x > 0].sum(), -x[x <= 0].sum()
+        return round(w / l, 2) if l > 0 else np.inf
+
+    for strat in ("gapdown", "panic", "exhaust"):
+        for label, data in (("全銘柄", df), (f"{subset}銘柄", sub)):
+            t = data[data.strategy == strat].copy()
+            if t.empty:
+                continue
+            t["n"] = t.groupby("date")["code"].transform("count")
+            # 前半で、それ以上の日だけ取ると PF が一番良い線（回数 100 以上）を選ぶ → 後半で確かめる
+            first, second = t[t.date < half], t[t.date >= half]
+            best, best_pf = 1, -1.0
+            for k in sorted(set(first["n"])):
+                f = first[first["n"] >= k]
+                if len(f) >= 100 and pf(f["ret"]) > best_pf:
+                    best, best_pf = k, pf(f["ret"])
+            s2 = second[second["n"] >= best]
+            rest = second[second["n"] < best]
+            print(f"  {strat}（{label}で数える）: 線 = {best} 銘柄以上 → 前半 PF {best_pf}（{len(first[first['n'] >= best])} 回）"
+                  f"／後半 PF {pf(s2['ret'])}（{len(s2)} 回）、線未満の後半 PF {pf(rest['ret'])}（{len(rest)} 回）"
+                  f"／条件なしの後半 PF {pf(second['ret'])}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--cost", type=float, default=0.1, help="片道のコスト（%）")
+    ap.add_argument("--breadth", type=int, default=0, help="数える銘柄数（例 200）。条件を満たした銘柄の数で成績を分ける")
     a = ap.parse_args()
     cost = a.cost / 100
     df = candidates(cost)
+    if a.breadth:
+        print(f"■ 全体が売られた日だけ効くか（同じ日に条件を満たした銘柄の数で分ける。片道コスト {a.cost}%）")
+        for seed in range(3):  # 選ぶ銘柄で結果が変わらないかを 3 回
+            print(f"- ランダムに選んだ銘柄の組 {seed + 1}")
+            breadth(df, a.breadth, seed)
+        return
     sec = sectors()
     all_days = pd.DatetimeIndex(sorted(df["date"].unique()))
     print(f"■ 枠の組み方の比較（全銘柄・{all_days.min():%Y-%m}〜{all_days.max():%Y-%m}、片道コスト {a.cost}%、"
