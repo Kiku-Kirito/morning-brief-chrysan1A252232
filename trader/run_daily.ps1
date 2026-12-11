@@ -1,0 +1,91 @@
+﻿# 毎日の作業をまとめて実行する（発注は一切しません）。
+#
+# 1. GitHub から最新のツールを取ってくる
+# 2. 日足・1分足・米国データを取る（マーケットスピード II にログインしている必要があります）
+# 3. 銘柄の癖のレポートと、各手法の検証を実行する
+# 4. 結果を reports\daily_YYYYMMDD.txt にまとめる
+#
+# 手動で実行:   powershell -ExecutionPolicy Bypass -File run_daily.ps1
+# 毎日自動実行: powershell -ExecutionPolicy Bypass -File run_daily.ps1 -Register   （平日 16:00 に登録）
+
+param([switch]$Register, [switch]$NoUpdate, [switch]$SelfUpdated)
+
+Set-Location $PSScriptRoot
+$env:PYTHONIOENCODING = "utf-8"
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+
+if ($Register) {
+    $action = New-ScheduledTaskAction -Execute "powershell.exe" `
+        -Argument "-ExecutionPolicy Bypass -File `"$PSCommandPath`"" -WorkingDirectory $PSScriptRoot
+    $trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday, Tuesday, Wednesday, Thursday, Friday -At 16:00
+    Register-ScheduledTask -TaskName "trade_daily" -Action $action -Trigger $trigger -Force | Out-Null
+    Write-Host "平日 16:00 に自動実行するよう登録しました（タスク名: trade_daily）"
+    exit
+}
+
+$base = "https://raw.githubusercontent.com/Kiku-Kirito/morning-brief-chrysan1A252232/claude/project-thread-2jm203/trader"
+$files = @("rss.py", "loader.py", "config.py", "collect_daily_bars.py", "collect_minute_bars.py",
+           "analyze_habits.py", "backtest.py", "screen_universe.py", "fetch_us_data.py", "intraday_lab.py", "market_regime.py", "daily_lab.py", "stock_profile.py", "sanity_check.py", "tape_recorder.py", "run_tape.ps1", "jquants_fetch.py", "stock_lab.py", "ideas_lab.py", "avoid_list.py", "preflight.py", "portfolio_lab.py", "free_data.py",
+           "daily_strategies.py", "disclosure_scorer.py", "paper_trade.py", "run_daily.ps1", "run_morning.ps1")
+if (-not $NoUpdate -and -not $SelfUpdated) {
+    # まずこのスクリプト自身を最新にして、最新版で最初からやり直す（新しいファイルや手順もその日から反映される）
+    try {
+        Invoke-WebRequest "$base/run_daily.ps1" -OutFile "run_daily.ps1" -UseBasicParsing
+        & powershell.exe -ExecutionPolicy Bypass -File "$PSScriptRoot\run_daily.ps1" -SelfUpdated
+        exit
+    } catch { Write-Host "更新できず: run_daily.ps1" }
+}
+if (-not $NoUpdate) {
+    foreach ($f in $files) {
+        try { Invoke-WebRequest "$base/$f" -OutFile $f -UseBasicParsing } catch { Write-Host "更新できず: $f" }
+    }
+}
+
+New-Item -ItemType Directory -Force reports | Out-Null
+$report = "reports\daily_{0}.txt" -f (Get-Date -Format "yyyyMMdd")
+"=== 実行日時 $(Get-Date -Format 'yyyy-MM-dd HH:mm') ===" | Out-File $report -Encoding utf8
+
+# 対象銘柄の候補表（reports\screen.csv）がなければ、前回取った日足で作る。config.py がここから銘柄を足す
+if (-not (Test-Path "reports\screen.csv")) {
+    Write-Host "▶ 銘柄候補表の作成"
+    "`n===== 銘柄候補表の作成 =====" | Out-File $report -Append -Encoding utf8
+    python screen_universe.py --cached 2>&1 | Out-String | Out-File $report -Append -Encoding utf8
+}
+"`n対象銘柄: $(python -c "import config; print(len(config.SYMBOLS), ' '.join(config.SECTORS))")" | Out-File $report -Append -Encoding utf8
+
+$steps = @(
+    @("日足の取得", "collect_daily_bars.py"),
+    @("選別銘柄（約 200）の直近日足の更新", "collect_daily_bars.py --screen"),
+    @("1分足の取得", "collect_minute_bars.py"),
+    @("5分足の取得（約50営業日分）", "collect_minute_bars.py 5M"),
+    @("15分足の取得（約150営業日分）", "collect_minute_bars.py 15M"),
+    @("米国データの取得", "fetch_us_data.py"),
+    @("ペーパートレードの答え合わせ（発注なし）", "paper_trade.py settle"),
+    @("銘柄の癖", "analyze_habits.py"),
+    @("前夜の米国市場からの寄り付き戦略", "daily_strategies.py overnight"),
+    @("急落日の反発（12年分・対象銘柄）", "daily_strategies.py panic"),
+    @("窓の行き過ぎ（米国の材料から見込める窓とのずれを取る）", "daily_strategies.py surprise"),
+    @("寄り付き後レンジブレイク（1分足）", "backtest.py orb"),
+    @("VWAP 押し目（1分足）", "backtest.py vwap"),
+    @("手法ラボ（ザラ場の 8 手法をまとめてペーパー検証、発注なし）", "intraday_lab.py"),
+    @("手法ラボ・5分足（約50営業日分で同じ手法を検証）", "intraday_lab.py --tf 5"),
+    @("手法ラボ・15分足（約150営業日分。相場が違う時期でも勝てるか）", "intraday_lab.py --tf 15"),
+    @("日足の手法ラボ（20 銘柄・12 年）", "daily_lab.py"),
+    @("日足の手法ラボ（約 500 銘柄・1 年）", "daily_lab.py --dir screen"),
+    @("集中銘柄のカルテ（8035・6323・5803・9984、reports\profile_コード.md）", "stock_profile.py"),
+    @("地合い別の成績（守り・普通・攻めの日で手法の成績がどう違うか）", "market_regime.py backtest"),
+    @("J-Quants の直近データ（日足・信用残・空売りの報告）", "jquants_fetch.py recent"),
+    @("J-Quants の銘柄ごとの日足を作り直す", "jquants_fetch.py build"),
+    @("無料データ（決算予定・大口の空売り。J-Quants をやめたあと用）", "free_data.py all"),
+    @("買わない銘柄リスト（スイング枠、次の営業日用）", "avoid_list.py")
+)
+foreach ($s in $steps) {
+    Write-Host "▶ $($s[0])"
+    "`n===== $($s[0]) =====" | Out-File $report -Append -Encoding utf8
+    $out = Invoke-Expression "python $($s[1]) 2>&1" | Out-String
+    $out | Out-File $report -Append -Encoding utf8
+}
+
+Write-Host "`n完了しました。結果: $report"
+Get-Content $report -Encoding UTF8 | Set-Clipboard
+Write-Host "結果はコピー済みです。チャットに Ctrl + V で貼り付けてください。"
