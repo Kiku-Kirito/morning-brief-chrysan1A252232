@@ -43,7 +43,10 @@ def _code4(c) -> str:
 def _read_all(patterns: list[str]) -> pd.DataFrame:
     parts = []
     for pat in patterns:
-        for p in sorted(JQ.glob(pat)):
+        base = JQ
+        while pat.startswith("../"):  # data/jq の外（data/free など）
+            base, pat = base.parent, pat[3:]
+        for p in sorted(base.glob(pat)):
             try:
                 parts.append(pd.read_csv(p, dtype=str))
             except (pd.errors.EmptyDataError, OSError):
@@ -61,17 +64,45 @@ def next_day(days: pd.DatetimeIndex, d: pd.Timestamp, n: int = 1) -> pd.Timestam
     return days[min(i, len(days) - 1)]
 
 
+def load_eod(before: pd.Timestamp | None = None) -> pd.DataFrame:
+    """楽天の RSS で大引け後に記録した日足（tape_recorder の data/eod）。J-Quants の日足の続きとして使う。"""
+    files = sorted((DATA_DIR / "eod").glob("*.csv"))
+    parts = [pd.read_csv(p, dtype=str) for p in files if before is None or pd.Timestamp(p.stem) < before]
+    if not parts:
+        return pd.DataFrame(columns=["日付", "コード"])
+    e = pd.concat(parts, ignore_index=True)
+    e["コード"] = e["コード"].astype(str).str.replace(r"\.0$", "", regex=True)
+    e = e[pd.to_numeric(e["現在値"], errors="coerce").notna()]
+    return e.rename(columns={"現在値": "終値"})
+
+
+def daily_bars(code: str, eod: pd.DataFrame | None = None) -> pd.DataFrame:
+    """銘柄の日足：J-Quants の保存分（data/jq_daily）に、楽天で記録した新しい日（data/eod）をつなげる。"""
+    p = DATA_DIR / "jq_daily" / f"{code}.csv"
+    d = pd.read_csv(p, dtype=str) if p.exists() else pd.DataFrame(columns=["日付", "始値", "高値", "安値", "終値", "出来高"])
+    if eod is not None and len(eod):
+        e = eod[eod["コード"] == code]
+        if len(e):
+            last = d["日付"].max() if len(d) else ""
+            e = e[e["日付"] > last][["日付", "始値", "高値", "安値", "終値", "出来高"]]
+            d = pd.concat([d, e], ignore_index=True)
+    return d
+
+
 def universe(asof: pd.Timestamp, min_price: float = MIN_PRICE) -> pd.DataFrame:
     rows = []
-    for p in (DATA_DIR / "jq_daily").glob("*.csv"):
-        d = pd.read_csv(p, dtype=str)
+    eod = load_eod(before=asof)
+    codes = {p.stem for p in (DATA_DIR / "jq_daily").glob("*.csv")} | set(eod["コード"].unique() if len(eod) else [])
+    codes.discard("1306")
+    for code in sorted(codes):
+        d = daily_bars(code, eod)
         d = d[pd.to_datetime(d["日付"].str.replace("/", "-")) < asof].tail(26)
         if len(d) < 26:
             continue
         c, v = pd.to_numeric(d["終値"], errors="coerce"), pd.to_numeric(d["出来高"], errors="coerce")
         turnover = float((c * v).tail(20).mean())
         if turnover >= MIN_TURNOVER and c.iloc[-1] >= min_price:
-            rows.append({"code": p.stem, "last_date": d["日付"].iloc[-1], "close": float(c.iloc[-1]),
+            rows.append({"code": code, "last_date": d["日付"].iloc[-1], "close": float(c.iloc[-1]),
                          "avg_vol20": float(v.tail(20).mean()), "turnover_oku": round(turnover / 1e8, 1),
                          # 朝の「全体の売られ方」を数えるための値（前日まで）: 25 日線からの乖離と、20 日の荒さ（%）
                          "dev25": round(float(c.iloc[-1] / c.tail(25).mean() - 1), 4),
@@ -90,6 +121,14 @@ def write_open_universe(asof: pd.Timestamp) -> Path:
 
 
 def margin_flags(asof: pd.Timestamp, days: pd.DatetimeIndex) -> pd.DataFrame:
+    # J-Quants をやめたあとは、楽天の RSS の「信用買残」（大引け後の記録、その時点で公表済みの最新の値）を使う
+    eod = load_eod(before=asof)
+    if len(eod) and "信用買残" in eod.columns:
+        last = eod[eod["日付"] == eod["日付"].max()]
+        lv = pd.to_numeric(last["信用買残"], errors="coerce")
+        if lv.notna().mean() > 0.5:
+            return pd.DataFrame({"code": last["コード"], "long_vol": lv,
+                                 "margin_date": last["日付"].str.replace("/", "-") + "（楽天）"})
     m = _read_all(["margin/*.csv", "bulk/markets/margin-interest/**/*.csv*"])
     if m.empty:
         return pd.DataFrame(columns=["code", "long_vol", "margin_date"])
@@ -104,9 +143,11 @@ def margin_flags(asof: pd.Timestamp, days: pd.DatetimeIndex) -> pd.DataFrame:
 
 
 def short_flags(asof: pd.Timestamp, days: pd.DatetimeIndex) -> pd.DataFrame:
-    s = _read_all(["short_report_by_date/*.csv", "short_report/**/*.csv*", "bulk/markets/short-sale-report/**/*.csv*"])
+    s = _read_all(["short_report_by_date/*.csv", "short_report/**/*.csv*", "bulk/markets/short-sale-report/**/*.csv*",
+                   "../free/short_positions/*.csv"])  # 最後は JPX の無料の公表（free_data.py）
     if s.empty:
         return pd.DataFrame(columns=["code", "short_sum_pct", "new_short"])
+    s["Code"] = s["Code"].map(_code4)  # J-Quants は 5 桁、JPX は 4 桁なので 4 桁にそろえる
     for c in ("SSName", "FundName", "DICName"):
         s[c] = s.get(c, pd.Series("", index=s.index)).fillna("")
     s = s.drop_duplicates(["DiscDate", "CalcDate", "Code", "SSName", "FundName", "ShrtPosToSO"])

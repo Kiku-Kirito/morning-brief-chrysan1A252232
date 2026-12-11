@@ -195,6 +195,25 @@ def self_test() -> None:
     ok("計算の自己テスト（株数・前日終値の確かめ直し・歩み値の重複）")
 
 
+def free_parts(expected: pd.Timestamp) -> None:
+    """J-Quants をやめたあとに使う、楽天の大引けの記録と無料データがそろっているか。"""
+    for mod in ("xlrd", "openpyxl"):
+        try:
+            __import__(mod)
+        except ImportError:
+            bad(f"Excel を読む部品 {mod} がない（JPX の無料データが読めません）→ python -m pip install {mod}")
+    eod = DATA_DIR / "eod" / f"{expected:%Y%m%d}.csv"
+    if eod.exists():
+        ok(f"楽天で記録した前営業日の大引け（{len(pd.read_csv(eod))} 銘柄）")
+    else:
+        bad(f"楽天で記録した前営業日 {expected:%m/%d} の大引けがない（板・歩み値の記録が 15:31 まで動いていなかった可能性）")
+    cal = DATA_DIR / "free" / "earnings_calendar.csv"
+    if cal.exists():
+        ok(f"無料の決算予定 {len(pd.read_csv(cal))} 件")
+    else:
+        bad("無料の決算予定（free_data.py）がまだない")
+
+
 def disk() -> None:
     free = shutil.disk_usage(DATA_DIR if DATA_DIR.exists() else HERE).free / 1e9
     (bad if free < 2 else ok)(f"ディスクの空き {free:.1f} GB")
@@ -227,6 +246,7 @@ def main() -> None:
             check("TOPIX", lambda: topix(expected))
             check("米国データ", lambda: us_data(expected))
             check("J-Quants", lambda: jquants(today, expected))
+            check("無料データ", lambda: free_parts(expected))
     print(f"\n点検の結果: {'問題なし' if not problems else f'★要確認 {len(problems)} 件'}", flush=True)
     out = HERE / "reports" / f"preflight_{mode}_{today:%Y%m%d}.txt"
     out.parent.mkdir(exist_ok=True)

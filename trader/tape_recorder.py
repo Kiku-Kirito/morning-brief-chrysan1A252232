@@ -190,6 +190,67 @@ OPEN_SNAPSHOTS = [dt.time(9, 6), dt.time(9, 20)]
 OPEN_BATCH = 400  # 寄りがつくのが遅い日（全体が売られる日）もあるので 2 回
 
 
+def read_many(book, codes: list[str], items: list[str]) -> pd.DataFrame:
+    """多くの銘柄の RssMarket の値を、OPEN_BATCH 銘柄ずつ読む。
+    楽天の RSS は一度に見られる銘柄がおよそ 500 まで（12/11 に 853 銘柄で「表示銘柄数超過」を確認）。
+    板・歩み値の分も使うので、まとまりごとに式を書いて読み、消してから次へ。"""
+    try:
+        sh = book.sheets["OPENS"]
+    except Exception:
+        sh = book.sheets.add("OPENS")
+    last = _col(len(items) + 1)
+    parts = []
+    for b0 in range(0, len(codes), OPEN_BATCH):
+        batch = codes[b0:b0 + OPEN_BATCH]
+        n = len(batch)
+        sh.range("A1").value = ["コード"] + items
+        sh.range("A2").options(transpose=True).value = batch
+        sh.range(f"B2:{last}{n + 1}").formula = [[f'=RssMarket("{c}.T","{it}")' for it in items] for c in batch]
+        t0 = time.time()
+        while time.time() - t0 < 30:  # 値が入るまで最大 30 秒
+            time.sleep(3)
+            # 前日終値は寄りの前から必ずある値なので、これがそろったかで読み込みの完了を見る
+            ci = _col(items.index("前日終値") + 2) if "前日終値" in items else "B"
+            vals = sh.range(f"{ci}2:{ci}{n + 1}").value
+            vals = vals if isinstance(vals, list) else [vals]
+            if sum(1 for v in vals if _is_number(v)) >= 0.95 * n:
+                break
+        rows = sh.range(f"A2:{last}{n + 1}").value
+        rows = rows if n > 1 else [rows]
+        part = pd.DataFrame(rows, columns=["コード"] + items)
+        part["コード"] = batch
+        parts.append(part)
+        sh.range(f"A2:{last}{n + 1}").clear_contents()
+    return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=["コード"] + items)
+
+
+EOD_ITEMS = ["始値", "高値", "安値", "現在値", "出来高", "売買代金", "前日終値", "信用買残", "信用売残"]
+EOD_AT = dt.time(15, 31)
+
+
+def snapshot_eod(book, day: str) -> None:
+    """大引け後に、約 1,000 銘柄と TOPIX 連動 ETF（1306）の日足と信用残を記録する（J-Quants をやめても日足を続けるため）。
+    data/eod/YYYYMMDD.csv。avoid_list.py と paper_trade.py が、J-Quants の日足の続きとして使う。"""
+    from pathlib import Path
+
+    up = Path(__file__).resolve().parent / "reports" / f"open_universe_{day}.csv"
+    codes = pd.read_csv(up, dtype=str)["code"].tolist() if up.exists() else []
+    from config import SYMBOLS, SCREEN_CSV
+
+    codes += [s.split(".")[0] for s in SYMBOLS] + ["1306"]
+    if SCREEN_CSV.exists():
+        codes += pd.read_csv(SCREEN_CSV, dtype=str)["code"].str.strip().tolist()
+    codes = list(dict.fromkeys(codes))
+    df = read_many(book, codes, EOD_ITEMS)
+    df.insert(0, "日付", f"{day[:4]}/{day[4:6]}/{day[6:]}")
+    out = DATA_DIR / "eod" / f"{day}.csv"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(out, index=False, encoding="utf-8")
+    ok = int(df["現在値"].map(_is_number).sum())
+    print(f"{dt.datetime.now():%H:%M:%S} 大引けの記録: {len(codes)} 銘柄中 {ok} 銘柄の値段を取得"
+          + (" ★半分も取れていません" if ok < len(codes) / 2 else ""))
+
+
 def snapshot_opens(book, day: str, label: str) -> None:
     """寄り付きの値段を、売買代金の多い約 800〜1,000 銘柄でまとめて記録する（全体が売られた日かを数えるため）。
     一覧は前日 16:00 の avoid_list.py が作る reports/open_universe_YYYYMMDD.csv。読んだら式は消して、RSS の負担を残さない。"""
@@ -205,32 +266,7 @@ def snapshot_opens(book, day: str, label: str) -> None:
             print(f"★ 寄り付きの一覧 {up.name} がなく、作ることもできませんでした（{e}）")
             return
     codes = pd.read_csv(up, dtype=str)["code"].tolist()
-    try:
-        sh = book.sheets["OPENS"]
-    except Exception:
-        sh = book.sheets.add("OPENS")
-    # 楽天の RSS は一度に見られる銘柄がおよそ 500 まで（12/11 に 853 銘柄で「表示銘柄数超過」を確認）。
-    # 板・歩み値の分も使うので、OPEN_BATCH 銘柄ずつ式を書いて読み、消してから次へ
-    parts = []
-    for b0 in range(0, len(codes), OPEN_BATCH):
-        batch = codes[b0:b0 + OPEN_BATCH]
-        n = len(batch)
-        sh.range("A1").value = ["コード", "始値", "前日終値", "現在値"]
-        sh.range("A2").options(transpose=True).value = batch
-        sh.range(f"B2:D{n + 1}").formula = [[f'=RssMarket("{c}.T","始値")', f'=RssMarket("{c}.T","前日終値")',
-                                             f'=RssMarket("{c}.T","現在値")'] for c in batch]
-        t0 = time.time()
-        while time.time() - t0 < 30:  # 値が入るまで最大 30 秒
-            time.sleep(3)
-            vals = sh.range(f"C2:C{n + 1}").value
-            if sum(1 for v in vals if _is_number(v)) >= 0.95 * n:
-                break
-        rows = sh.range(f"A2:D{n + 1}").value
-        part = pd.DataFrame(rows, columns=["コード", "始値", "前日終値", "現在値"])
-        part["コード"] = batch
-        parts.append(part)
-        sh.range(f"A2:D{n + 1}").clear_contents()
-    df = pd.concat(parts, ignore_index=True)
+    df = read_many(book, codes, ["始値", "前日終値", "現在値"])
     n = len(codes)
     df.insert(0, "記録時刻", dt.datetime.now().strftime("%H:%M:%S"))
     out = DATA_DIR / "open_snapshot" / f"{day}_{label}.csv"
@@ -286,8 +322,15 @@ def main() -> None:
                 print(f"板: 読み取り失敗 {e}")
 
         snaps_done = set()
+        eod_done = False
         while dt.datetime.now().time() < END:
             t0 = time.time()
+            if not eod_done and dt.datetime.now().time() >= EOD_AT:
+                eod_done = True
+                try:
+                    snapshot_eod(book, day)
+                except Exception as e:
+                    print(f"★ 大引けの記録に失敗 {e}")
             for st in OPEN_SNAPSHOTS:
                 if st not in snaps_done and dt.datetime.now().time() >= st:
                     snaps_done.add(st)

@@ -115,6 +115,15 @@ def topix_prev_return(expected: pd.Timestamp) -> float | None:
         print(f"J-Quants の TOPIX に {expected:%Y-%m-%d} の値がまだありません。ETF（1306）で代用します")
     except (Exception, SystemExit) as e:
         print(f"J-Quants の TOPIX が取れませんでした（{e}）。ETF（1306）で代用します")
+    eod = DATA_DIR / "eod" / f"{expected:%Y%m%d}.csv"
+    if eod.exists():  # 楽天の RSS で大引け後に記録した TOPIX 連動 ETF（1306）
+        e = pd.read_csv(eod, dtype=str)
+        r = e[e["コード"].astype(str).str.replace(r"\.0$", "", regex=True) == "1306"]
+        if len(r):
+            c, pc = pd.to_numeric(r["現在値"].iloc[0], errors="coerce"), pd.to_numeric(r["前日終値"].iloc[0], errors="coerce")
+            if pd.notna(c) and pd.notna(pc) and pc > 0:
+                print(f"前営業日の TOPIX の代わり（楽天で記録した 1306）: {c / pc - 1:+.2%}")
+                return float(c / pc - 1)
     path = DATA_DIR / "us" / "TOPIX_ETF.csv"
     if not path.exists():
         return None
@@ -130,6 +139,16 @@ def topix_prev_return(expected: pd.Timestamp) -> float | None:
 def _code4(c: str) -> str:
     c = str(c).strip()
     return c[:4] if len(c) == 5 and c.endswith("0") else c
+
+
+def free_earnings_codes(expected: pd.Timestamp) -> set[str]:
+    """無料の決算予定（J-Quants 無料プラン・JPX の Excel、free_data.py が集める）で、予定日が前営業日だった銘柄。
+    発表の時刻は分からないので、前営業日に発表予定 → 今日が反応日とみなす（場中・引け後の発表がほとんどのため）。"""
+    p = DATA_DIR / "free" / "earnings_calendar.csv"
+    if not p.exists():
+        return set()
+    c = pd.read_csv(p, dtype=str)
+    return set(c.loc[c["Date"] == f"{expected:%Y-%m-%d}", "Code"])
 
 
 def earnings_reaction_codes(date: pd.Timestamp, expected: pd.Timestamp, fresh: bool = False) -> set[str] | None:
@@ -151,11 +170,16 @@ def earnings_reaction_codes(date: pd.Timestamp, expected: pd.Timestamp, fresh: b
                     codes.add(_code4(r.get("Code", "")))
         for r in jq.get("/fins/earnings-date", scheduled_date=f"{expected:%Y-%m-%d}"):
             codes.add(_code4(r.get("Code", "")))
-    except (Exception, SystemExit) as e:  # キーがない・通信できないなど
+    except (Exception, SystemExit) as e:  # キーがない・通信できない・有料プランをやめたあと など
+        free = free_earnings_codes(expected)
+        if (DATA_DIR / "free" / "earnings_calendar.csv").exists():
+            print(f"J-Quants の決算データが取れないため、無料の決算予定（free_data.py）だけで判定します（{e}）")
+            return free
         print(f"決算の予定が確かめられませんでした（{e}）。夕方の付け合わせでもう一度確かめます")
         return None
     codes.discard("")
     cache.parent.mkdir(parents=True, exist_ok=True)
+    codes |= free_earnings_codes(expected)
     cache.write_text(json.dumps(sorted(codes)), encoding="utf-8")
     return codes
 
