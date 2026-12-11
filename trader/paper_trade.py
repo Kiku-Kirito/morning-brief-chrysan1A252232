@@ -389,9 +389,20 @@ def cmd_signals() -> None:
         print(f"- {s['code']} {s['strategy']}：寄りで{what}{cond}（{s['reason']}{vol}、損切り {s['stop_pct'] * 100:.0f}%、引けで手仕舞い）{shadow}{av}")
 
 
-def allocate(cands: list[dict]) -> list[dict]:
-    """寄りで成立した取引に、手法ごとの配分（QUOTA）で枠を割り当てる。余った枠は強い手法から順に回す。
-    同じ業種は MAX_POSITIONS_PER_SECTOR まで。枠に入らなかったものは影の記録にする。"""
+def _sector_map() -> dict:
+    sector_of = dict(SECTORS)
+    from config import SCREEN_CSV
+
+    if SCREEN_CSV.exists():
+        scr = pd.read_csv(SCREEN_CSV, dtype=str)
+        for c, sec in zip(scr["code"].str.strip(), scr["sector"].fillna("")):
+            sector_of.setdefault(c, sec)
+    return sector_of
+
+
+def choose(cands: list[dict], scheme: str = "B") -> list[dict]:
+    """枠に入る取引を選ぶ。B = 手法ごとの配分（QUOTA、余りは強い手法へ）、A = 先着（急落の反発・寄り天売りを
+    優先度の順に先に入れ、残りを窓下げの買いで埋める。12/11 までのやり方）。同じ業種は MAX_POSITIONS_PER_SECTOR まで。"""
     lo, hi = GAPDOWN_VOL_BAND
     by = {k: [] for k in QUOTA_ORDER}
     for r in cands:
@@ -401,15 +412,11 @@ def allocate(cands: list[dict]) -> list[dict]:
     for k in ("panic", "exhaust"):
         by[k].sort(key=lambda r: -float(r.get("rank", 0)))
     chosen, per_sector = [], {}
-    sector_of = dict(SECTORS)
-    from config import SCREEN_CSV
-
-    if SCREEN_CSV.exists():
-        scr = pd.read_csv(SCREEN_CSV, dtype=str)
-        for c, sec in zip(scr["code"].str.strip(), scr["sector"].fillna("")):
-            sector_of.setdefault(c, sec)
+    sector_of = _sector_map()
 
     def take(r) -> bool:
+        if any(r is c for c in chosen):
+            return False
         sec = sector_of.get(r["code"], "")
         if len(chosen) >= MAX_POSITIONS or (sec and per_sector.get(sec, 0) >= MAX_POSITIONS_PER_SECTOR):
             return False
@@ -418,6 +425,12 @@ def allocate(cands: list[dict]) -> list[dict]:
             per_sector[sec] = per_sector.get(sec, 0) + 1
         return True
 
+    if scheme == "A":
+        for r in sorted(by["panic"] + by["exhaust"], key=lambda r: -float(r.get("rank", 0))):
+            take(r)
+        for r in by["gapdown"]:
+            take(r)
+        return chosen
     for k in QUOTA_ORDER:  # まず手法ごとの配分まで
         n = 0
         for r in by[k]:
@@ -426,17 +439,78 @@ def allocate(cands: list[dict]) -> list[dict]:
             n += take(r)
     for k in QUOTA_ORDER:  # 余った枠を強い手法から
         for r in by[k]:
-            if all(r is not c for c in chosen):
-                take(r)
+            take(r)
+    return chosen
+
+
+def allocate(cands: list[dict]) -> list[dict]:
+    """本線は B（配分）。比べるため、A（先着）なら入っていたかも slot_A に残す（12/11 Rihito「どっちも試して」）。"""
+    chosen_b, chosen_a = choose(cands, "B"), choose(cands, "A")
     out = []
     for r in cands:
-        if any(r is c for c in chosen):
-            out.append(r)
-        else:
-            out.append({**r, "shadow": True, "note": "枠の上限（手法ごとの配分）で見送り"})
-    n_by = {k: sum(1 for c in chosen if c["strategy"] == k) for k in QUOTA_ORDER}
-    print(f"（寄りで成立 {len(cands)} 件 → 枠 {len(chosen)} 件：" + "、".join(f"{k} {v}" for k, v in n_by.items()) + "）")
+        in_b, in_a = any(r is c for c in chosen_b), any(r is c for c in chosen_a)
+        row = r if in_b else {**r, "shadow": True, "note": "枠の上限（手法ごとの配分）で見送り"}
+        out.append({**row, "slot_A": in_a, "slot_B": in_b})
+    for name, ch in (("B 配分", chosen_b), ("A 先着", chosen_a)):
+        n_by = {k: sum(1 for c in ch if c["strategy"] == k) for k in QUOTA_ORDER}
+        print(f"（{name}：寄りで成立 {len(cands)} 件 → 枠 {len(ch)} 件：" + "、".join(f"{k} {v}" for k, v in n_by.items()) + "）")
     return out
+
+
+# 12/11 Rihito 承認：窓下げの買い・急落の反発は「全体が売られた日」だけ（J-Quants 10 年・全銘柄で、
+# 寄りで条件を満たした銘柄が少ない日は前半・後半とも負け：窓下げ 30 以下 PF 0.64〜0.89、31 以上 1.49〜1.76。
+# 急落の反発 10 以下 0.65〜1.01、11 以上 1.20〜2.05）。数えるのは売買代金 5 億円以上の約 800〜1,000 銘柄
+GAPDOWN_MIN_BREADTH = 31
+PANIC_MIN_BREADTH = 11
+
+
+def market_breadth(date: pd.Timestamp) -> dict | None:
+    """その日の寄りで、窓下げ（-3% 以下）と急落の反発の条件を満たした銘柄の数。
+    まず寄り付きの記録（tape_recorder が 9:06・9:20 に取る data/open_snapshot）、なければ J-Quants の当日の日足。"""
+    from pathlib import Path
+
+    up = Path(__file__).resolve().parent / "reports" / f"open_universe_{date:%Y%m%d}.csv"
+    if not up.exists():
+        print(f"全体の売られ方を数える一覧（{up.name}）がありません")
+        return None
+    uni = pd.read_csv(up, dtype={"code": str})
+    snap = None
+    for label in ("0906", "0920"):  # 9:06 の記録を優先（本番で判断できる時刻に近い）。寄りが付いていない銘柄が多ければ 9:20
+        p = DATA_DIR / "open_snapshot" / f"{date:%Y%m%d}_{label}.csv"
+        if p.exists():
+            s = pd.read_csv(p, dtype={"コード": str})
+            s["o"], s["pc"] = pd.to_numeric(s["始値"], errors="coerce"), pd.to_numeric(s["前日終値"], errors="coerce")
+            if s["o"].notna().mean() >= 0.8 or label == "0920":
+                snap, src = s.rename(columns={"コード": "code"})[["code", "o", "pc"]], f"寄り付きの記録 {label}"
+                break
+    if snap is None:
+        try:
+            import jquants_fetch as jq
+
+            c4 = lambda c: c[:4] if len(c) == 5 and c.endswith("0") else c  # noqa: E731
+            today_rows = pd.DataFrame(jq.get("/equities/bars/daily", date=f"{date:%Y-%m-%d}"))
+            prev = prev_trading_day(date, [])
+            prev_rows = pd.DataFrame(jq.get("/equities/bars/daily", date=f"{prev:%Y-%m-%d}")) if prev is not None else pd.DataFrame()
+            if not today_rows.empty and not prev_rows.empty:
+                # 当日の始値と前日の終値は、どちらも生の値段（分割の調整前）でそろえる
+                t = today_rows.assign(code=today_rows["Code"].map(c4), o=pd.to_numeric(today_rows["O"], errors="coerce"))
+                q = prev_rows.assign(code=prev_rows["Code"].map(c4), pc=pd.to_numeric(prev_rows["C"], errors="coerce"))
+                snap = t[["code", "o"]].merge(q[["code", "pc"]], on="code")
+                src = "J-Quants の当日・前日の日足"
+        except (Exception, SystemExit) as e:
+            print(f"J-Quants の当日の日足が取れませんでした（{e}）")
+    if snap is None or snap.empty:
+        return None
+    m = uni.merge(snap, on="code", how="inner").dropna(subset=["o", "pc"])
+    m = m[m["pc"] > 0]
+    gap = m["o"] / m["pc"] - 1
+    n_gap = int((gap <= GAPDOWN).sum())
+    n_panic = int(((m["dev25"] <= PANIC_DEVIATION) & (gap <= PANIC_GAP) & (m["vol20"] >= PANIC_MIN_VOL)).sum())
+    print(f"全体の売られ方（{src}、{len(m)}/{len(uni)} 銘柄）: 窓下げ -3% 以下 {n_gap} 銘柄（線 {GAPDOWN_MIN_BREADTH}）、"
+          f"急落の反発の条件 {n_panic} 銘柄（線 {PANIC_MIN_BREADTH}）")
+    if len(m) < 0.5 * len(uni):
+        print("★ 数えられた銘柄が一覧の半分未満です。判定は参考程度")
+    return {"gapdown": n_gap, "panic": n_panic, "covered": len(m), "universe": len(uni)}
 
 
 def cmd_settle(date: str | None = None) -> None:
@@ -472,6 +546,17 @@ def cmd_settle(date: str | None = None) -> None:
                 earn_cache[key] = earnings_reaction_codes(pd.Timestamp(s["date"]), pd.Timestamp(s["basis_date"]), fresh=True)
             if earn_cache[key] and s["code"] in earn_cache[key]:
                 s["shadow"], s["note"] = True, EARNINGS_NOTE
+    if any(s.get("strategy") in ("gapdown", "panic") and not s.get("shadow") for s in sigs):
+        br = market_breadth(pd.Timestamp(sigs[0]["date"]))
+        need = {"gapdown": GAPDOWN_MIN_BREADTH, "panic": PANIC_MIN_BREADTH}
+        for s in sigs:
+            k = s.get("strategy")
+            if k in need and not s.get("shadow"):
+                s["breadth"] = None if br is None else br[k]
+                if br is None:
+                    s["shadow"], s["note"] = True, "全体の売られ方が分からず見送り"
+                elif br[k] < need[k]:
+                    s["shadow"], s["note"] = True, f"全体が売られた日ではない（{br[k]} 銘柄 < {need[k]}）"
     for s in sigs:
         try:
             d = load_any(s["code"])
@@ -570,6 +655,15 @@ def cmd_summary() -> None:
         print("\n■ 影の記録（上限で見送ったシグナル。入っていたらどうだったか）")
         print(pd.DataFrame({"回数": g2.size(), "勝率%": g2.apply(lambda x: (x > 0).mean() * 100).round(1),
                             "平均%": g2.mean().round(3)}).to_string())
+    allrows = pd.read_csv(ledger)
+    if "slot_A" in allrows.columns:
+        e = allrows[allrows["entered"] == True]  # noqa: E712
+        print("\n■ 枠の分け方の比較（12/12 以降。A 先着・B 配分。同じ取引の候補から、どちらの枠に入ったか）")
+        for col, name in (("slot_A", "A 先着"), ("slot_B", "B 配分（本線）")):
+            t = e[e[col].astype(str) == "True"]
+            pf = t.loc[t.pnl_pct > 0, "pnl_pct"].sum() / max(1e-9, -t.loc[t.pnl_pct <= 0, "pnl_pct"].sum())
+            pf_s = f"{pf:.2f}" if pf < 1e6 else "—（負けなし）"
+            print(f"  {name}: {len(t)} 回、合計 {pd.to_numeric(t['pnl_yen']).sum():+,.0f} 円、PF {pf_s}")
     if "news_align" in df.columns and df["news_align"].notna().any():
         g = df.groupby("news_align")["pnl_pct"]
         t = pd.DataFrame({"回数": g.size(), "勝率%": g.apply(lambda x: (x > 0).mean() * 100).round(1), "平均%": g.mean().round(3)})

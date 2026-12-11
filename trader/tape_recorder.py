@@ -186,6 +186,53 @@ def append(path, df: pd.DataFrame, keys=None) -> int:
     return len(df)
 
 
+OPEN_SNAPSHOTS = [dt.time(9, 6), dt.time(9, 20)]  # 寄りがつくのが遅い日（全体が売られる日）もあるので 2 回
+
+
+def snapshot_opens(book, day: str, label: str) -> None:
+    """寄り付きの値段を、売買代金の多い約 800〜1,000 銘柄でまとめて記録する（全体が売られた日かを数えるため）。
+    一覧は前日 16:00 の avoid_list.py が作る reports/open_universe_YYYYMMDD.csv。読んだら式は消して、RSS の負担を残さない。"""
+    from pathlib import Path
+
+    up = Path(__file__).resolve().parent / "reports" / f"open_universe_{day}.csv"
+    if not up.exists():  # 前日 16:00 に作られていなければ、ここで作る（J-Quants の日足から。数十秒かかる）
+        try:
+            from avoid_list import write_open_universe
+
+            write_open_universe(pd.Timestamp(dt.date.today()))
+        except Exception as e:
+            print(f"★ 寄り付きの一覧 {up.name} がなく、作ることもできませんでした（{e}）")
+            return
+    codes = pd.read_csv(up, dtype=str)["code"].tolist()
+    try:
+        sh = book.sheets["OPENS"]
+    except Exception:
+        sh = book.sheets.add("OPENS")
+    n = len(codes)
+    sh.range("A1").value = ["コード", "始値", "前日終値", "現在値"]
+    sh.range("A2").options(transpose=True).value = codes
+    sh.range(f"B2:D{n + 1}").formula = [[f'=RssMarket("{c}.T","始値")', f'=RssMarket("{c}.T","前日終値")',
+                                         f'=RssMarket("{c}.T","現在値")'] for c in codes]
+    t0 = time.time()
+    while time.time() - t0 < 60:  # 値が入るまで最大 60 秒
+        time.sleep(5)
+        vals = sh.range(f"C2:C{n + 1}").value
+        if sum(1 for v in vals if _is_number(v)) >= 0.9 * n:
+            break
+    rows = sh.range(f"A2:D{n + 1}").value
+    df = pd.DataFrame(rows, columns=["コード", "始値", "前日終値", "現在値"])
+    df["コード"] = codes
+    df.insert(0, "記録時刻", dt.datetime.now().strftime("%H:%M:%S"))
+    out = DATA_DIR / "open_snapshot" / f"{day}_{label}.csv"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(out, index=False, encoding="utf-8")
+    got = int(df["前日終値"].map(_is_number).sum())
+    opened = int(df["始値"].map(_is_number).sum())
+    print(f"{dt.datetime.now():%H:%M:%S} 寄り付きの記録（{label}）: {n} 銘柄中、前日終値 {got}・始値 {opened} を取得"
+          + (" ★半分も取れていません" if got < n / 2 else ""))
+    sh.range(f"B2:D{n + 1}").clear_contents()
+
+
 def main() -> None:
     import xlwings as xw
 
@@ -229,8 +276,17 @@ def main() -> None:
             except Exception as e:
                 print(f"板: 読み取り失敗 {e}")
 
+        snaps_done = set()
         while dt.datetime.now().time() < END:
             t0 = time.time()
+            for st in OPEN_SNAPSHOTS:
+                if st not in snaps_done and dt.datetime.now().time() >= st:
+                    snaps_done.add(st)
+                    if dt.datetime.now().time() < (dt.datetime.combine(dt.date.today(), st) + dt.timedelta(minutes=30)).time():
+                        try:
+                            snapshot_opens(book, day, f"{st:%H%M}")
+                        except Exception as e:
+                            print(f"★ 寄り付きの記録に失敗 {e}")
             # 全銘柄の式を書き直してから、まとめて待って読む（1 銘柄ずつ待つと周期が延びるため）
             for code, sh in ticks.items():
                 try:

@@ -61,19 +61,32 @@ def next_day(days: pd.DatetimeIndex, d: pd.Timestamp, n: int = 1) -> pd.Timestam
     return days[min(i, len(days) - 1)]
 
 
-def universe(asof: pd.Timestamp) -> pd.DataFrame:
+def universe(asof: pd.Timestamp, min_price: float = MIN_PRICE) -> pd.DataFrame:
     rows = []
     for p in (DATA_DIR / "jq_daily").glob("*.csv"):
         d = pd.read_csv(p, dtype=str)
-        d = d[pd.to_datetime(d["日付"].str.replace("/", "-")) < asof].tail(20)
-        if len(d) < 20:
+        d = d[pd.to_datetime(d["日付"].str.replace("/", "-")) < asof].tail(26)
+        if len(d) < 26:
             continue
         c, v = pd.to_numeric(d["終値"], errors="coerce"), pd.to_numeric(d["出来高"], errors="coerce")
-        turnover = float((c * v).mean())
-        if turnover >= MIN_TURNOVER and c.iloc[-1] >= MIN_PRICE:
+        turnover = float((c * v).tail(20).mean())
+        if turnover >= MIN_TURNOVER and c.iloc[-1] >= min_price:
             rows.append({"code": p.stem, "last_date": d["日付"].iloc[-1], "close": float(c.iloc[-1]),
-                         "avg_vol20": float(v.mean()), "turnover_oku": round(turnover / 1e8, 1)})
+                         "avg_vol20": float(v.tail(20).mean()), "turnover_oku": round(turnover / 1e8, 1),
+                         # 朝の「全体の売られ方」を数えるための値（前日まで）: 25 日線からの乖離と、20 日の荒さ（%）
+                         "dev25": round(float(c.iloc[-1] / c.tail(25).mean() - 1), 4),
+                         "vol20": round(float(c.pct_change().tail(20).std() * 100), 2)})
     return pd.DataFrame(rows)
+
+
+def write_open_universe(asof: pd.Timestamp) -> Path:
+    """寄り付きの記録（tape_recorder）と、窓下げ・急落の「全体の売られ方」の数え方に使う銘柄の一覧。
+    検証と同じく、前日までの 20 日平均の売買代金 5 億円以上の普通株（株価の下限なし）。"""
+    u = universe(asof, min_price=0)
+    path = REPORTS / f"open_universe_{asof:%Y%m%d}.csv"
+    REPORTS.mkdir(exist_ok=True)
+    u[["code", "close", "dev25", "vol20"]].to_csv(path, index=False, encoding="utf-8")
+    return path
 
 
 def margin_flags(asof: pd.Timestamp, days: pd.DatetimeIndex) -> pd.DataFrame:
@@ -162,6 +175,8 @@ def main() -> None:
     REPORTS.mkdir(exist_ok=True)
     path = REPORTS / f"avoid_list_{asof:%Y%m%d}.csv"
     df.to_csv(path, index=False, encoding="utf-8-sig")
+    up = write_open_universe(asof)
+    print(f"■ 寄り付きで全体の売られ方を数える銘柄の一覧 → {up.name}（{sum(1 for _ in open(up, encoding='utf-8')) - 1} 銘柄）")
     hit = df[df["該当数"] > 0]
     print(f"■ 買わない銘柄リスト（{asof:%Y-%m-%d} 用、スイング枠の買いで避ける）→ {path.name}")
     print(f"  対象 {len(df)} 銘柄のうち {len(hit)} 銘柄が該当："
