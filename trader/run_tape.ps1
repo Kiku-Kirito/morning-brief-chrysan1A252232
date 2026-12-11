@@ -22,8 +22,9 @@ if ($Register) {
 }
 
 $base = "https://raw.githubusercontent.com/Kiku-Kirito/morning-brief-chrysan1A252232/claude/project-thread-2jm203/trader"
-foreach ($f in @("tape_recorder.py", "stock_profile.py", "rss.py", "loader.py", "daily_strategies.py")) {
+foreach ($f in @("tape_recorder.py", "stock_profile.py", "rss.py", "loader.py", "daily_strategies.py", "preflight.py", "paper_trade.py", "config.py")) {
     try { Invoke-WebRequest "$base/$f" -OutFile $f -UseBasicParsing } catch { Write-Host "更新できず: $f" }
 }
 New-Item -ItemType Directory -Force reports | Out-Null
+python -u preflight.py tape 2>&1 | Out-File ("reports\preflight_tape_log_{0}.txt" -f (Get-Date -Format "yyyyMMdd")) -Encoding utf8
 python -u tape_recorder.py 2>&1 | Out-File ("reports\tape_{0}.txt" -f (Get-Date -Format "yyyyMMdd")) -Encoding utf8

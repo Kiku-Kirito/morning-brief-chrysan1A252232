@@ -202,6 +202,17 @@ def main() -> None:
     try:
         board, ticks = setup(book)
         time.sleep(15)  # RSS がデータを受け取るまで待つ
+        # RSS が「接続中」で、値段が届いているかを確かめる。届かなければ 1 分ごとに確かめ直し、目立つように残す
+        for i in range(30):
+            try:
+                px = read_board(board)["現在値"].map(_is_number)
+            except Exception:
+                px = pd.Series([False])
+            if px.any():
+                print(f"{dt.datetime.now():%H:%M:%S} RSS から値段が届いています。記録を始めます")
+                break
+            print(f"★ {dt.datetime.now():%H:%M:%S} RSS から値段が届いていません。マーケットスピード II のログインと RSS の「接続中」を確かめてください")
+            time.sleep(60)
         last_tick = {}  # 銘柄ごとに、前回までに記録した一番新しい約定時刻
         overflow = {code: 0 for code in ticks}
         stores = {code: TickStore(DATA_DIR / "ticks" / code / f"{day}.csv") for code in ticks}
@@ -244,7 +255,10 @@ def main() -> None:
                     print(f"{code} 歩み値: 読み取り失敗 {e}")
             save_board()
             if time.time() - last_status >= 600:  # 10 分ごとに途中経過（止まっていないかを後から確かめられるように）
-                print(f"{dt.datetime.now():%H:%M} 途中経過：板 {n_board} 回、歩み値の追加 "
+                now_t = dt.datetime.now().time()
+                in_session = dt.time(9, 5) <= now_t < dt.time(11, 30) or dt.time(12, 35) <= now_t < dt.time(15, 25)
+                warn = "★歩み値が 1 件も増えていません（記録できていない可能性）。" if in_session and not any(added.values()) else ""
+                print(f"{warn}{dt.datetime.now():%H:%M} 途中経過：板 {n_board} 回、歩み値の追加 "
                       + "、".join(f"{c} {added[c]}" for c in ticks) + "（直近 10 分）")
                 added.clear()
                 n_board, last_status = 0, time.time()

@@ -54,6 +54,12 @@ EXHAUST_MIN_VOL = 3.9  # 寄り天売りは荒い銘柄だけ（荒い PF 1.22/1
 PANIC_MIN_VOL = 3.1  # 急落の戻りは中以上の荒さ（荒い 1.42/1.26、おとなしい 1.20/1.02）
 GAPDOWN_VOL_BAND = (2.2, 4.2)  # 窓下げの買いは中くらいの荒さを優先（中 1.28/1.32）
 MAX_POSITIONS = 5
+# 12/11 Rihito「手法は分散しても良い」: 手法ごとに枠を配分し、余った枠はほかの手法に回す（付け合わせで決める）
+QUOTA = {"panic": 2, "gapdown": 2, "exhaust": 1}
+QUOTA_ORDER = ["panic", "gapdown", "exhaust"]  # 検証で強い順
+# 12/11: 前夜の米国につられる手法（overnight）は影の記録だけにする。J-Quants 10 年・全銘柄で、
+# 癖を前半で決めて後半で試すと PF 0.84（約 10 万回）、逆でも 0.83。買いも売りも負け
+SHADOW_ONLY = {"overnight": "前夜の米国の手法は検証で負け（PF 0.84）のため影の記録のみ"}
 MAX_POSITIONS_PER_SECTOR = 2
 # 12/11 Rihito 承認：決算の反応日（発表後、最初の寄り付きの日）の窓下げは買わない（影の記録のみ）。
 # J-Quants 10 年：反応日 PF 0.93（前半 0.85／後半 1.01）、それ以外の日 1.24（1.23／1.25）
@@ -309,14 +315,14 @@ def limit_positions(sigs: list[dict]) -> list[dict]:
             shadow.append({**{k: v for k, v in s.items() if k != "priority"}, "shadow": True,
                            "note": "100株でもリスク上限超え（影）"})
             continue
-        if len(kept) >= MAX_POSITIONS or per_sector.get(sector, 0) >= MAX_POSITIONS_PER_SECTOR:
-            # 見送ったものも「影の記録」として残し、入っていたらどうだったかを学ぶ
-            shadow.append({**{k: v for k, v in s.items() if k != "priority"}, "shadow": True})
+        if s["strategy"] in SHADOW_ONLY:
+            shadow.append({**{k: v for k, v in s.items() if k != "priority"}, "shadow": True,
+                           "note": SHADOW_ONLY[s["strategy"]]})
             continue
-        kept.append({k: v for k, v in s.items() if k != "priority"})
-        per_sector[sector] = per_sector.get(sector, 0) + 1
+        # 枠は付け合わせのときに手法ごとの配分で決める（寄りの値段で成立するかが分からないため、朝は全部残す）
+        kept.append({**{k: v for k, v in s.items() if k != "priority"}, "rank": s["priority"]})
     if len(kept) < len(sigs):
-        print(f"（同時に持つ数の上限で {len(sigs) - len(kept)} 件を見送り。影の記録として付け合わせます）")
+        print(f"（{len(sigs) - len(kept)} 件は影の記録のみ。枠（全体 {MAX_POSITIONS}、手法ごと {QUOTA}）は寄りのあとに決めます）")
     return kept + cond + shadow
 
 
@@ -383,13 +389,63 @@ def cmd_signals() -> None:
         print(f"- {s['code']} {s['strategy']}：寄りで{what}{cond}（{s['reason']}{vol}、損切り {s['stop_pct'] * 100:.0f}%、引けで手仕舞い）{shadow}{av}")
 
 
+def allocate(cands: list[dict]) -> list[dict]:
+    """寄りで成立した取引に、手法ごとの配分（QUOTA）で枠を割り当てる。余った枠は強い手法から順に回す。
+    同じ業種は MAX_POSITIONS_PER_SECTOR まで。枠に入らなかったものは影の記録にする。"""
+    lo, hi = GAPDOWN_VOL_BAND
+    by = {k: [] for k in QUOTA_ORDER}
+    for r in cands:
+        by[r["strategy"]].append(r)
+    # 窓下げの買いは中くらいの荒さを優先し、その中では下げの大きい順。ほかは朝の優先度の順
+    by["gapdown"].sort(key=lambda r: (not (lo <= float(r.get("vol20", 0)) <= hi), float(r["rank"])))
+    for k in ("panic", "exhaust"):
+        by[k].sort(key=lambda r: -float(r.get("rank", 0)))
+    chosen, per_sector = [], {}
+    sector_of = dict(SECTORS)
+    from config import SCREEN_CSV
+
+    if SCREEN_CSV.exists():
+        scr = pd.read_csv(SCREEN_CSV, dtype=str)
+        for c, sec in zip(scr["code"].str.strip(), scr["sector"].fillna("")):
+            sector_of.setdefault(c, sec)
+
+    def take(r) -> bool:
+        sec = sector_of.get(r["code"], "")
+        if len(chosen) >= MAX_POSITIONS or (sec and per_sector.get(sec, 0) >= MAX_POSITIONS_PER_SECTOR):
+            return False
+        chosen.append(r)
+        if sec:
+            per_sector[sec] = per_sector.get(sec, 0) + 1
+        return True
+
+    for k in QUOTA_ORDER:  # まず手法ごとの配分まで
+        n = 0
+        for r in by[k]:
+            if n >= QUOTA[k]:
+                break
+            n += take(r)
+    for k in QUOTA_ORDER:  # 余った枠を強い手法から
+        for r in by[k]:
+            if all(r is not c for c in chosen):
+                take(r)
+    out = []
+    for r in cands:
+        if any(r is c for c in chosen):
+            out.append(r)
+        else:
+            out.append({**r, "shadow": True, "note": "枠の上限（手法ごとの配分）で見送り"})
+    n_by = {k: sum(1 for c in chosen if c["strategy"] == k) for k in QUOTA_ORDER}
+    print(f"（寄りで成立 {len(cands)} 件 → 枠 {len(chosen)} 件：" + "、".join(f"{k} {v}" for k, v in n_by.items()) + "）")
+    return out
+
+
 def cmd_settle(date: str | None = None) -> None:
     path = PAPER / f"signals_{date or today()}.json"
     if not path.exists():
         print("今日のシグナルの記録がありません（朝の実行が動かなかった可能性があります）")
         return
     sigs = json.loads(path.read_text(encoding="utf-8"))
-    rows, gapdowns = [], []
+    rows, cands = [], []
     # 朝に決算の予定が確かめられなかった（または後から短信が反映された）分を、付け合わせの前に確かめ直す
     earn_cache: dict = {}
     # 朝に前日の TOPIX が取れず見送りにしたもの（12/11）は、夕方に取れた TOPIX で判定し直す。
@@ -432,21 +488,13 @@ def cmd_settle(date: str | None = None) -> None:
             rows.append({**s, "entered": False, "pnl_pct": 0.0, "pnl_yen": 0, "exit": f"無効（{bad}）"})
             continue
         r = settle_one(s, d.loc[day])
-        if s.get("conditional"):
-            if r["entered"]:
-                gapdowns.append((d.loc[day, "open"] / s["prev_close"] - 1, r))
+        if r["entered"] and not r.get("shadow") and s["strategy"] in QUOTA:
+            if s["strategy"] == "gapdown":
+                r["rank"] = (d.loc[day, "open"] / s["prev_close"] - 1)
+            cands.append(r)
             continue
         rows.append(r)
-    # 窓下げの買いは、残りの枠の分だけ、下げの大きい順に入ったことにする
-    room = max(0, MAX_POSITIONS - sum(1 for r in rows if r["entered"] and not r.get("shadow")))
-    # 中くらいの荒さの銘柄を優先し、その中では下げの大きい順
-    lo, hi = GAPDOWN_VOL_BAND
-    ranked = [r for _, r in sorted(gapdowns, key=lambda x: (not (lo <= float(x[1].get("vol20", 0)) <= hi), x[0]))]
-    over = [r for r in ranked if r.get("shadow")]  # 値段が高くリスク上限を超えるもの（枠を使わない）
-    ranked = [r for r in ranked if not r.get("shadow")]
-    rows += ranked[:room] + [{**r, "shadow": True} for r in ranked[room:]] + over
-    if len(gapdowns) > room:
-        print(f"（窓下げの買いは {len(gapdowns)} 銘柄が成立、枠の {room} 銘柄だけ記録）")
+    rows += allocate(cands)
     scores = news_scores(rows[0]["date"]) if rows else {}
     sector_of = dict(SECTORS)
     from config import SCREEN_CSV
