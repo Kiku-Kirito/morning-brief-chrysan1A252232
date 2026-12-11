@@ -280,6 +280,14 @@ def completeness(day: str, overflow: dict | None = None) -> None:
         gap = ts.diff().dt.total_seconds()
         gap = gap[gap < 1800]  # 昼休みの空きは除く
         gs = f"、板の間隔 中央 {gap.median():.1f} 秒・最大 {gap.max():.0f} 秒" if len(gap) else ""
+        # 歩み値の最初の約定より前に、板の出来高がすでに増えていたら、その間の歩み値が抜けている（12/11 は午前が丸ごと抜けた）
+        if len(t):
+            t_first = str(t["時刻"].min())
+            bt = b.assign(_v=pd.to_numeric(b["出来高"], errors="coerce")).dropna(subset=["_v"])
+            before = bt[bt["記録時刻"].astype(str).str[:8] < t_first]["_v"]
+            missing = (before.max() - before.min()) if len(before) else 0
+            if missing > 0:
+                ratio += f"（★歩み値は {t_first} から。それまでの出来高 {missing:,.0f} 株分が記録にない）"
         print(f"{code}: 板 {len(b)} 回{gs}、歩み値 {len(t)} 件（出来高 {tv:,.0f}）、点検 {ratio}、取りこぼしの疑い {ov} 回")
 
 
