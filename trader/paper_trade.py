@@ -400,7 +400,8 @@ def _sector_map() -> dict:
     return sector_of
 
 
-def choose(cands: list[dict], scheme: str = "B") -> list[dict]:
+def choose(cands: list[dict], scheme: str = "B", max_pos: int = MAX_POSITIONS, per_sector_max: int = MAX_POSITIONS_PER_SECTOR,
+           quota: dict | None = None) -> list[dict]:
     """枠に入る取引を選ぶ。B = 手法ごとの配分（QUOTA、余りは強い手法へ）、A = 先着（急落の反発・寄り天売りを
     優先度の順に先に入れ、残りを窓下げの買いで埋める。12/11 までのやり方）。同じ業種は MAX_POSITIONS_PER_SECTOR まで。"""
     lo, hi = GAPDOWN_VOL_BAND
@@ -418,13 +419,14 @@ def choose(cands: list[dict], scheme: str = "B") -> list[dict]:
         if any(r is c for c in chosen):
             return False
         sec = sector_of.get(r["code"], "")
-        if len(chosen) >= MAX_POSITIONS or (sec and per_sector.get(sec, 0) >= MAX_POSITIONS_PER_SECTOR):
+        if len(chosen) >= max_pos or (sec and per_sector.get(sec, 0) >= per_sector_max):
             return False
         chosen.append(r)
         if sec:
             per_sector[sec] = per_sector.get(sec, 0) + 1
         return True
 
+    quota = quota or QUOTA
     if scheme == "A":
         for r in sorted(by["panic"] + by["exhaust"], key=lambda r: -float(r.get("rank", 0))):
             take(r)
@@ -434,7 +436,7 @@ def choose(cands: list[dict], scheme: str = "B") -> list[dict]:
     for k in QUOTA_ORDER:  # まず手法ごとの配分まで
         n = 0
         for r in by[k]:
-            if n >= QUOTA[k]:
+            if n >= quota[k]:
                 break
             n += take(r)
     for k in QUOTA_ORDER:  # 余った枠を強い手法から
@@ -446,12 +448,19 @@ def choose(cands: list[dict], scheme: str = "B") -> list[dict]:
 def allocate(cands: list[dict]) -> list[dict]:
     """本線は B（配分）。比べるため、A（先着）なら入っていたかも slot_A に残す（12/11 Rihito「どっちも試して」）。"""
     chosen_b, chosen_a = choose(cands, "B"), choose(cands, "A")
+    # 12/11 Rihito「10 枠でも記録して、良ければ切り替え」: 10 枠・同じ業種 3 まで・配分は倍、1 回の損切りは資金の 1%
+    # （1 日に失いうる上限は 5 枠×2% と同じ 10%）
+    chosen_10 = choose(cands, "B", max_pos=10, per_sector_max=3, quota={k: v * 2 for k, v in QUOTA.items()})
     out = []
     for r in cands:
-        in_b, in_a = any(r is c for c in chosen_b), any(r is c for c in chosen_a)
+        in_b, in_a, in_10 = (any(r is c for c in ch) for ch in (chosen_b, chosen_a, chosen_10))
         row = r if in_b else {**r, "shadow": True, "note": "枠の上限（手法ごとの配分）で見送り"}
-        out.append({**row, "slot_A": in_a, "slot_B": in_b})
-    for name, ch in (("B 配分", chosen_b), ("A 先着", chosen_a)):
+        extra = {}
+        if in_10 and r.get("open"):
+            sh10 = int(min(CAPITAL * RISK_10 / (float(r["open"]) * r["stop_pct"]), MAX_NOTIONAL / float(r["open"])) // 100) * 100
+            extra = {"shares_10": sh10, "pnl_yen_10": int(round(sh10 * float(r["open"]) * float(r["pnl_pct"]) / 100))}
+        out.append({**row, "slot_A": in_a, "slot_B": in_b, "slot_10": in_10 and bool(extra.get("shares_10")), **extra})
+    for name, ch in (("B 配分", chosen_b), ("A 先着", chosen_a), ("10 枠", chosen_10)):
         n_by = {k: sum(1 for c in ch if c["strategy"] == k) for k in QUOTA_ORDER}
         print(f"（{name}：寄りで成立 {len(cands)} 件 → 枠 {len(ch)} 件：" + "、".join(f"{k} {v}" for k, v in n_by.items()) + "）")
     return out
@@ -460,6 +469,7 @@ def allocate(cands: list[dict]) -> list[dict]:
 # 12/11 Rihito 承認：窓下げの買い・急落の反発は「全体が売られた日」だけ（J-Quants 10 年・全銘柄で、
 # 寄りで条件を満たした銘柄が少ない日は前半・後半とも負け：窓下げ 30 以下 PF 0.64〜0.89、31 以上 1.49〜1.76。
 # 急落の反発 10 以下 0.65〜1.01、11 以上 1.20〜2.05）。数えるのは売買代金 5 億円以上の約 800〜1,000 銘柄
+RISK_10 = 0.01  # 10 枠の型の 1 回あたりのリスク
 GAPDOWN_MIN_BREADTH = 31
 PANIC_MIN_BREADTH = 11
 
@@ -659,11 +669,15 @@ def cmd_summary() -> None:
     if "slot_A" in allrows.columns:
         e = allrows[allrows["entered"] == True]  # noqa: E712
         print("\n■ 枠の分け方の比較（12/12 以降。A 先着・B 配分。同じ取引の候補から、どちらの枠に入ったか）")
-        for col, name in (("slot_A", "A 先着"), ("slot_B", "B 配分（本線）")):
+        for col, name, yen in (("slot_A", "A 先着", "pnl_yen"), ("slot_B", "B 配分（本線）", "pnl_yen"),
+                               ("slot_10", "10 枠（1 回 1%）", "pnl_yen_10")):
+            if col not in e.columns:
+                continue
             t = e[e[col].astype(str) == "True"]
             pf = t.loc[t.pnl_pct > 0, "pnl_pct"].sum() / max(1e-9, -t.loc[t.pnl_pct <= 0, "pnl_pct"].sum())
             pf_s = f"{pf:.2f}" if pf < 1e6 else "—（負けなし）"
-            print(f"  {name}: {len(t)} 回、合計 {pd.to_numeric(t['pnl_yen']).sum():+,.0f} 円、PF {pf_s}")
+            total = pd.to_numeric(t[yen], errors="coerce").sum() if yen in t.columns else 0
+            print(f"  {name}: {len(t)} 回、合計 {total:+,.0f} 円、PF {pf_s}")
     if "news_align" in df.columns and df["news_align"].notna().any():
         g = df.groupby("news_align")["pnl_pct"]
         t = pd.DataFrame({"回数": g.size(), "勝率%": g.apply(lambda x: (x > 0).mean() * 100).round(1), "平均%": g.mean().round(3)})
