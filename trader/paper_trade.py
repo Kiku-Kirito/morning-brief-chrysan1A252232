@@ -58,6 +58,8 @@ MAX_POSITIONS_PER_SECTOR = 2
 # 12/11 Rihito 承認：決算の反応日（発表後、最初の寄り付きの日）の窓下げは買わない（影の記録のみ）。
 # J-Quants 10 年：反応日 PF 0.93（前半 0.85／後半 1.01）、それ以外の日 1.24（1.23／1.25）
 EARNINGS_NOTE = "決算の翌日（反応日）で見送り"
+TOPIX_UNKNOWN_NOTE = "前日TOPIXが朝に分からず見送り"
+TOPIX_SKIP_NOTE = "前日TOPIX -1%未満で見送り"
 
 
 def today() -> str:
@@ -92,13 +94,28 @@ def vol20(d: pd.DataFrame) -> float:
 
 
 def topix_prev_return(expected: pd.Timestamp) -> float | None:
-    """前営業日（expected）の TOPIX の騰落率。TOPIX 連動 ETF（1306）の終値で代用する。分からなければ None。"""
+    """前営業日（expected）の TOPIX の騰落率。まず J-Quants の TOPIX（指数そのもの）、取れなければ
+    TOPIX 連動 ETF（1306、Yahoo）の終値で代用する。どちらも分からなければ None。
+    12/11: Yahoo の 1306 に 12/10 の足がまだなく、朝に「分からない」で見送りになったため J-Quants を先に使う。"""
+    try:
+        import jquants_fetch as jq
+
+        rows = jq.get("/indices/bars/daily/topix", **{"from": f"{expected - pd.Timedelta(days=14):%Y-%m-%d}",
+                                                       "to": f"{expected:%Y-%m-%d}"})
+        t = pd.Series({pd.Timestamp(r["Date"]): float(r["C"]) for r in rows if r.get("C") not in (None, "")}).sort_index()
+        if expected in t.index and (t.index < expected).any():
+            print(f"前営業日の TOPIX（J-Quants）: {t.loc[expected]:,.2f}")
+            return float(t.loc[expected] / t[t.index < expected].iloc[-1] - 1)
+        print(f"J-Quants の TOPIX に {expected:%Y-%m-%d} の値がまだありません。ETF（1306）で代用します")
+    except (Exception, SystemExit) as e:
+        print(f"J-Quants の TOPIX が取れませんでした（{e}）。ETF（1306）で代用します")
     path = DATA_DIR / "us" / "TOPIX_ETF.csv"
     if not path.exists():
         return None
     c = pd.read_csv(path, index_col=0, parse_dates=True)["close"].dropna()
     c.index = c.index.normalize()
     if expected not in c.index:
+        print(f"★要確認：ETF（1306）にも {expected:%Y-%m-%d} の値がありません（最新 {c.index.max():%Y-%m-%d}）")
         return None
     prev = c[c.index < expected]
     return float(c.loc[expected] / prev.iloc[-1] - 1) if len(prev) else None
@@ -152,6 +169,8 @@ def make_signals(date: dt.date | None = None) -> list[dict]:
     print(f"前営業日 = {expected:%Y-%m-%d}。この日の日足がそろっている銘柄だけでシグナルを出します")
     tpx = topix_prev_return(expected)
     buy_ok = tpx is not None and tpx > TOPIX_FLOOR
+    global TOPIX_SKIP_NOTE
+    TOPIX_SKIP_NOTE = TOPIX_UNKNOWN_NOTE if tpx is None else "前日TOPIX -1%未満で見送り"
     if tpx is None:
         print("前営業日の TOPIX が分からないため、窓下げの買いと急落の戻りは見送ります")
     elif not buy_ok:
@@ -188,7 +207,7 @@ def make_signals(date: dt.date | None = None) -> list[dict]:
         dev = prev_close / ma - 1
         if dev <= PANIC_DEVIATION:
             v = vol20(d)
-            skip_note = ("前日TOPIX -1%未満で見送り" if not buy_ok else
+            skip_note = (TOPIX_SKIP_NOTE if not buy_ok else
                          f"荒さ {v:.1f}% < {PANIC_MIN_VOL} で見送り" if v < PANIC_MIN_VOL else None)
             out.append({**({"shadow": True, "note": skip_note} if skip_note else {}), "vol20": round(v, 2), "date": date.strftime("%Y-%m-%d"), "code": code, "strategy": "panic", "side": 1, "basis_date": f"{expected:%Y-%m-%d}",
                         "reason": f"25日線から {dev * 100:.1f}%", "trigger": round(prev_close * (1 + PANIC_GAP), 1),
@@ -241,7 +260,7 @@ def broad_signals(date: pd.Timestamp, skip: set[str], expected: pd.Timestamp | N
         base = {"date": date.strftime("%Y-%m-%d"), "code": code, "prev_close": prev_close,
                 "basis_date": expected.strftime("%Y-%m-%d"), "vol20": round(v, 2)}
         if code not in skip:
-            skip_note = ("前日TOPIX -1%未満で見送り" if not buy_ok else
+            skip_note = (TOPIX_SKIP_NOTE if not buy_ok else
                          EARNINGS_NOTE if earn and code in earn else None)
             out.append({**base, **({"shadow": True, "note": skip_note} if skip_note else {}),
                         **({"earn_checked": earn is not None}),
@@ -373,6 +392,23 @@ def cmd_settle(date: str | None = None) -> None:
     rows, gapdowns = [], []
     # 朝に決算の予定が確かめられなかった（または後から短信が反映された）分を、付け合わせの前に確かめ直す
     earn_cache: dict = {}
+    # 朝に前日の TOPIX が取れず見送りにしたもの（12/11）は、夕方に取れた TOPIX で判定し直す。
+    # ルールの成績を正しく測るため。実際の売買なら入れなかった取引なので、メモを残す
+    tpx_cache: dict = {}
+    for s in sigs:
+        # 12/11 朝の版は「不明」でも「-1%未満」と書いていたので、両方を判定し直す（本当に -1% 未満なら見送りのまま）
+        if s.get("note") in (TOPIX_UNKNOWN_NOTE, "前日TOPIX -1%未満で見送り") and s.get("basis_date"):
+            b = s["basis_date"]
+            if b not in tpx_cache:
+                tpx_cache[b] = topix_prev_return(pd.Timestamp(b))
+            t = tpx_cache[b]
+            if t is not None and t > TOPIX_FLOOR:
+                s["shadow"] = False
+                s["note"] = f"朝は TOPIX 不明、夕方に判定（{t * 100:+.1f}%）"
+                if s["strategy"] == "panic" and float(s.get("vol20") or 0) < PANIC_MIN_VOL:
+                    s["shadow"], s["note"] = True, f"荒さ {float(s['vol20']):.1f}% < {PANIC_MIN_VOL} で見送り"
+            elif t is not None:
+                s["note"] = "前日TOPIX -1%未満で見送り"
     for s in sigs:
         if s.get("strategy") == "gapdown" and not s.get("shadow") and s.get("basis_date"):
             key = (s["date"], s["basis_date"])

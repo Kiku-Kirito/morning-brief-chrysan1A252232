@@ -20,7 +20,7 @@ if ($Register) {
 }
 
 $base = "https://raw.githubusercontent.com/Kiku-Kirito/morning-brief-chrysan1A252232/claude/project-thread-2jm203/trader"
-foreach ($f in @("paper_trade.py", "daily_strategies.py", "fetch_us_data.py", "config.py", "loader.py", "rss.py", "market_regime.py")) {
+foreach ($f in @("paper_trade.py", "daily_strategies.py", "fetch_us_data.py", "config.py", "loader.py", "rss.py", "market_regime.py", "jquants_fetch.py", "avoid_list.py")) {
     try { Invoke-WebRequest "$base/$f" -OutFile $f -UseBasicParsing } catch { Write-Host "更新できず: $f" }
 }
 

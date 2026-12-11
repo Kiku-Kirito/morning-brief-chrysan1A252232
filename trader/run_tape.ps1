@@ -26,4 +26,4 @@ foreach ($f in @("tape_recorder.py", "stock_profile.py", "rss.py", "loader.py", 
     try { Invoke-WebRequest "$base/$f" -OutFile $f -UseBasicParsing } catch { Write-Host "更新できず: $f" }
 }
 New-Item -ItemType Directory -Force reports | Out-Null
-python tape_recorder.py 2>&1 | Out-File ("reports\tape_{0}.txt" -f (Get-Date -Format "yyyyMMdd")) -Encoding utf8
+python -u tape_recorder.py 2>&1 | Out-File ("reports\tape_{0}.txt" -f (Get-Date -Format "yyyyMMdd")) -Encoding utf8

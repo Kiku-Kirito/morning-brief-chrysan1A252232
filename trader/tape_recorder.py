@@ -15,17 +15,20 @@
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import time
+from collections import Counter
 
 import pandas as pd
 
 from rss import DATA_DIR
 from stock_profile import FOCUS
 
+print = functools.partial(print, flush=True)  # 途中経過がすぐ記録ファイルに出るように（12/11 は終わるまで 0 バイトだった）
+
 START, END = dt.time(8, 55), dt.time(15, 35)
 TICK_EVERY = 3  # 12/10: 10 秒では 9984 で約 13% 取りこぼしたので 3 秒に
-# 12/11: 板読みの検証のため、板も毎周期（2〜4 秒ごと）に記録する（以前は 60 秒ごと）
-BOARD_EVERY = 0
+# 12/11: 板読みの検証のため、板は 1 周に 2 回（歩み値の表を待つ前と後）記録する（以前は 60 秒ごと）
 # 約定が集中する時間帯は 3 秒ごとに読む（1 回に読めるのは直近 300 件まで）
 FAST_EVERY = 2
 FAST_WINDOWS = [(dt.time(8, 59), dt.time(9, 30)), (dt.time(12, 29), dt.time(12, 35)), (dt.time(15, 20), dt.time(15, 31))]
@@ -121,6 +124,49 @@ def read_ticks(sh, code: str, refresh: bool = True) -> pd.DataFrame:
     return df
 
 
+def _tick_key(r) -> tuple:
+    def num(x):
+        try:
+            return float(x)
+        except (TypeError, ValueError):
+            return x
+    return (str(r[0]).strip(), num(r[1]), num(r[2]))
+
+
+class TickStore:
+    """歩み値を、ファイルの書き直しをせずに「新しい分だけ追記」する（12/11 に午前の分が消えたため）。
+    同じ秒・同じ値段・同じ株数の約定が続くことがあるので、組ごとに「何件目か」で新しい分を見分ける。
+    すでに記録済みの件数はメモリに持ち、起動し直したときはファイルから読み直す。"""
+
+    def __init__(self, path):
+        self.path = path
+        self.seen: Counter = Counter()
+        if path.exists():
+            try:
+                old = pd.read_csv(path, dtype=str)
+                old = old[old["約定値"].map(_is_number)]
+                self.seen = Counter(_tick_key(r) for r in old[TICK_HEADERS].itertuples(index=False))
+            except Exception as e:
+                print(f"{path}: 既存の記録を読めませんでした（{e}）。新しい分だけ追記を続けます")
+
+    def add(self, df: pd.DataFrame) -> int:
+        if df.empty:
+            return 0
+        keys = [_tick_key(r) for r in df[TICK_HEADERS].itertuples(index=False)]
+        occ, new_idx = Counter(), []
+        for i, k in enumerate(keys):
+            if occ[k] >= self.seen[k]:
+                new_idx.append(i)
+            occ[k] += 1
+        for k, n in occ.items():
+            self.seen[k] = max(self.seen[k], n)
+        new = df.iloc[new_idx].sort_values("時刻", kind="stable")
+        if len(new):
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            new.to_csv(self.path, mode="a", header=not self.path.exists(), index=False, encoding="utf-8")
+        return len(new)
+
+
 def append(path, df: pd.DataFrame, keys=None) -> int:
     path.parent.mkdir(parents=True, exist_ok=True)
     if keys and path.exists():
@@ -156,9 +202,22 @@ def main() -> None:
     try:
         board, ticks = setup(book)
         time.sleep(15)  # RSS がデータを受け取るまで待つ
-        last_board = 0.0
         last_tick = {}  # 銘柄ごとに、前回までに記録した一番新しい約定時刻
         overflow = {code: 0 for code in ticks}
+        stores = {code: TickStore(DATA_DIR / "ticks" / code / f"{day}.csv") for code in ticks}
+        added = Counter()
+        n_board, last_status = 0, time.time()
+
+        def save_board() -> None:
+            nonlocal n_board
+            try:
+                b = read_board(board)
+                for code, g in b.groupby("コード"):
+                    append(DATA_DIR / "board" / str(code) / f"{day}.csv", g)
+                n_board += 1
+            except Exception as e:
+                print(f"板: 読み取り失敗 {e}")
+
         while dt.datetime.now().time() < END:
             t0 = time.time()
             # 全銘柄の式を書き直してから、まとめて待って読む（1 銘柄ずつ待つと周期が延びるため）
@@ -167,6 +226,7 @@ def main() -> None:
                     refresh_ticks(sh, code)
                 except Exception as e:
                     print(f"{code} 歩み値: 式の書き直しに失敗 {e}")
+            save_board()  # 歩み値の表が埋まるのを待つ間に板を取る（1 周で 2 回。12/11 は 1 回で約 7.7 秒おきだった）
             _wait_ticks(next(iter(ticks.values())))
             time.sleep(1)
             for code, sh in ticks.items():
@@ -179,17 +239,15 @@ def main() -> None:
                         print(f"{code} 歩み値: {last_tick[code]}〜{t['時刻'].min()} の間を取りこぼした可能性")
                     if len(t):
                         last_tick[code] = max(last_tick.get(code, ""), t["時刻"].max())
-                    append(DATA_DIR / "ticks" / code / f"{day}.csv", t, keys=TICK_HEADERS)
+                    added[code] += stores[code].add(t)
                 except Exception as e:  # 1 回読めなくても止めずに続ける
                     print(f"{code} 歩み値: 読み取り失敗 {e}")
-            if t0 - last_board >= BOARD_EVERY:
-                try:
-                    b = read_board(board)
-                    for code, g in b.groupby("コード"):
-                        append(DATA_DIR / "board" / str(code) / f"{day}.csv", g)
-                    last_board = t0
-                except Exception as e:
-                    print(f"板: 読み取り失敗 {e}")
+            save_board()
+            if time.time() - last_status >= 600:  # 10 分ごとに途中経過（止まっていないかを後から確かめられるように）
+                print(f"{dt.datetime.now():%H:%M} 途中経過：板 {n_board} 回、歩み値の追加 "
+                      + "、".join(f"{c} {added[c]}" for c in ticks) + "（直近 10 分）")
+                added.clear()
+                n_board, last_status = 0, time.time()
             every = tick_interval(dt.datetime.now().time())
             time.sleep(max(0.5, every - (time.time() - t0)))
     finally:
