@@ -219,6 +219,44 @@ def disk() -> None:
     (bad if free < 2 else ok)(f"ディスクの空き {free:.1f} GB")
 
 
+def excel_rss() -> None:
+    """Excel が使えて、RSS から値段が届くか（12/14 に Office のライセンス切れで Excel が新しいブックを作れず、
+    記録が全部止まりかけたため）。新しいブックに RssMarket を 1 つ書いて、数字が返るかを見る。"""
+    import time
+
+    try:
+        import xlwings as xw
+    except Exception as e:
+        bad(f"xlwings を読み込めない: {e}")
+        return
+    try:
+        book = xw.Book()
+    except Exception as e:
+        bad(f"Excel で新しいブックが作れない（ライセンス切れ・Excel が固まっている など）: {e}"
+            " → Excel の「ファイル」→「アカウント」でサインインし直してください")
+        return
+    try:
+        sh = book.sheets[0]
+        sh.range("A1").formula = '=RssMarket("1306.T","前日終値")'
+        v = None
+        for _ in range(20):
+            time.sleep(1)
+            v = sh.range("A1").value
+            if isinstance(v, (int, float)):
+                break
+        if isinstance(v, (int, float)):
+            ok(f"Excel と RSS がつながっている（1306 の前日終値 {v:,.1f}）")
+        else:
+            bad(f"RSS から値段が届かない（返ってきた値: {v}）→ マーケットスピード II にログインし、RSS を「接続中」にしてください")
+    except Exception as e:
+        bad(f"Excel に式を書けない（ライセンス切れの可能性）: {e}")
+    finally:
+        try:
+            book.close()
+        except Exception:
+            pass
+
+
 def tape_parts() -> None:
     try:
         import xlwings  # noqa: F401
@@ -236,6 +274,7 @@ def main() -> None:
     check("ディスク", disk)
     if mode == "tape":
         check("記録の部品", tape_parts)
+        check("Excel と RSS", excel_rss)
     else:
         expected = prev_trading_day(today)
         if expected is None:
@@ -247,6 +286,8 @@ def main() -> None:
             check("米国データ", lambda: us_data(expected))
             check("J-Quants", lambda: jquants(today, expected))
             check("無料データ", lambda: free_parts(expected))
+            if sys.platform == "win32":  # 朝 8:30 の時点で Excel と RSS が使えるかも先に見ておく（8:50 の記録に備える）
+                check("Excel と RSS", excel_rss)
     print(f"\n点検の結果: {'問題なし' if not problems else f'★要確認 {len(problems)} 件'}", flush=True)
     out = HERE / "reports" / f"preflight_{mode}_{today:%Y%m%d}.txt"
     out.parent.mkdir(exist_ok=True)
