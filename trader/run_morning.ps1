@@ -26,6 +26,6 @@ foreach ($f in @("paper_trade.py", "daily_strategies.py", "fetch_us_data.py", "c
 
 New-Item -ItemType Directory -Force reports | Out-Null
 $report = "reports\signals_{0}.txt" -f (Get-Date -Format "yyyyMMdd")
-$out = (python fetch_us_data.py 2>&1 | Out-String) + (python preflight.py 2>&1 | Out-String) + (python market_regime.py today 2>&1 | Out-String) + "`n" + (python paper_trade.py signals 2>&1 | Out-String)
+$out = (python fetch_us_data.py 2>&1 | Out-String) + (python jquants_fetch.py fill 2>&1 | Out-String) + (python preflight.py 2>&1 | Out-String) + (python market_regime.py today 2>&1 | Out-String) + "`n" + (python paper_trade.py signals 2>&1 | Out-String)
 $out | Out-File $report -Encoding utf8
 Write-Host $out

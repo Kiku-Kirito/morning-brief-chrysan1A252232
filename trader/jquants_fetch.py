@@ -7,6 +7,7 @@ APIキーは J-Quants にログイン → ダッシュボードで発行でき�
     calendar   取引所の営業日カレンダー
     master     銘柄一覧（業種つき）。毎月 1 日時点を取るので、途中で上場廃止になった銘柄も残る（生き残りの偏りを防ぐ）
     daily      全銘柄の日足（分割などを調整した値段）。1 営業日 = 1 回の問い合わせで全銘柄
+    fill       Excel が使えない日のつなぎ：data/daily と data/screen の続きを J-Quants の日足で足す
     build      日足を銘柄ごとのファイルに並べ替える → data/jq_daily/<コード>.csv（他のツールと同じ形式）
     minute     1 分足（アドオン契約が必要）。既定は対象銘柄＋選別銘柄だけ。→ data/jq_min1/<コード>.csv
     margin     信用取引残高（Standard 以上）。毎週／毎日の全銘柄 → data/jq/margin/
@@ -340,9 +341,85 @@ def cmd_recent(days: int = 30) -> None:
         todo = [d for d in bdays if not (folder / f"{ymd(d)}{ext}").exists()]
         for d in todo:
             rows = get(path, **{param: ymd(d)})
+            if not rows and folder.name == "daily_by_date":
+                print(f"  {name}: {ymd(d)} はまだ空（あとで取り直します）")
+                continue  # 空のファイルを残すと二度と取り直さないので保存しない
             pd.DataFrame(rows).to_csv(folder / f"{ymd(d)}{ext}", index=False, encoding="utf-8",
                                       compression="gzip" if ext.endswith(".gz") else None)
         print(f"{name}: {len(todo)} 日分を追加（直近 {days} 営業日）")
+
+
+def cmd_fill() -> None:
+    """Excel（RSS）が使えない日のつなぎ：data/daily と data/screen の日足の続きを J-Quants の日足で足す。
+
+    値段の基準がずれないように、次の 2 つを満たす銘柄だけ足す（満たさない銘柄は ★ を出して足さない）。
+      1. 手元の最後の日の終値が、J-Quants の同じ日の「調整前の終値」と 0.3% 以内で一致する
+      2. 足す期間に株式分割など（調整係数が 1 以外）がない
+    足すのは調整前の値段。あとで Excel が直ると、RSS の直近 10 日分で上書きされる（RSS が優先）。
+    """
+    from rss import append_csv
+
+    folder = JQ / "daily_by_date"
+    files = sorted(folder.glob("*.csv.gz"))[-40:]
+    if not files:
+        print("★ J-Quants の日付ごとの日足がありません（jquants_fetch.py recent を先に実行）")
+        return
+    cols = ["Date", "Code", "O", "H", "L", "C", "Vo", "AdjFactor"]
+    parts = []
+    for f in files:
+        try:
+            parts.append(pd.read_csv(f, dtype=str, usecols=lambda c: c in cols))
+        except pd.errors.EmptyDataError:
+            continue
+    jq = pd.concat(parts, ignore_index=True)
+    jq["code"] = jq["Code"].map(code4)
+    jq["Date"] = pd.to_datetime(jq["Date"])
+    for c in ["O", "H", "L", "C", "Vo"]:
+        jq[c] = pd.to_numeric(jq[c], errors="coerce")
+    jq["AdjFactor"] = pd.to_numeric(jq.get("AdjFactor", 1), errors="coerce").fillna(1)
+    jq = jq.dropna(subset=["O", "H", "L", "C"]).drop_duplicates(["code", "Date"], keep="last")
+    by_code = {c: g.set_index("Date").sort_index() for c, g in jq.groupby("code")}
+    last_jq = jq["Date"].max()
+    for kind in ("daily", "screen"):
+        d = DATA_DIR / kind
+        if not d.exists():
+            continue
+        added = up_to_date = 0
+        bad = []
+        for path in sorted(d.glob("*.csv")):
+            code = path.stem
+            old = pd.read_csv(path, dtype=str)
+            if "日付" not in old.columns or "終値" not in old.columns or old.empty:
+                continue
+            dates = pd.to_datetime(old["日付"].astype(str).str.replace("/", "-").str[:10], errors="coerce")
+            close = pd.to_numeric(old["終値"], errors="coerce")
+            ok = dates.notna() & close.notna()
+            if not ok.any():
+                continue
+            last_date = dates[ok].max()
+            last_close = float(close[ok][dates[ok] == last_date].iloc[-1])
+            if last_date >= last_jq:
+                up_to_date += 1
+                continue
+            g = by_code.get(code)
+            if g is None or last_date not in g.index:
+                bad.append(f"{code}(J-Quants に {last_date:%m/%d} の値がない)")
+                continue
+            ref = float(g.loc[last_date, "C"])
+            if abs(ref / last_close - 1) > 0.003:
+                bad.append(f"{code}(終値が合わない 手元{last_close:g} / J-Quants{ref:g})")
+                continue
+            new = g[g.index > last_date]
+            if (new["AdjFactor"] != 1).any():
+                bad.append(f"{code}(期間中に分割など。Excel が直ってから取り直す)")
+                continue
+            rows = pd.DataFrame({"日付": new.index.strftime("%Y/%m/%d"), "時刻": "", "始値": new["O"].values,
+                                 "高値": new["H"].values, "安値": new["L"].values, "終値": new["C"].values,
+                                 "出来高": new["Vo"].values, "出所": "J-Quants"})
+            added += append_csv(path, rows, keys=("日付",))
+        print(f"{kind}: J-Quants で {added} 本を足しました（最新 {up_to_date} 銘柄はそのまま、最終日 {last_jq:%Y-%m-%d}）")
+        for b in bad:
+            print(f"★ {kind}: {b}")
 
 
 def cmd_ticks(years: float, codes: list[str]) -> None:
@@ -376,7 +453,7 @@ def cmd_ticks(years: float, codes: list[str]) -> None:
 def main() -> None:
     global RPM
     ap = argparse.ArgumentParser()
-    ap.add_argument("command", choices=["calendar", "master", "daily", "build", "minute", "margin", "extras", "ticks", "recent", "all"])
+    ap.add_argument("command", choices=["calendar", "master", "daily", "build", "minute", "margin", "extras", "ticks", "recent", "fill", "all"])
     ap.add_argument("--codes", default="8035,6323,5803,9984", help="ticks で残す銘柄（カンマ区切り）")
     ap.add_argument("--years", type=float, default=10)
     ap.add_argument("--all-codes", action="store_true", help="1 分足を全銘柄で取る（量が多い）")
@@ -387,6 +464,10 @@ def main() -> None:
     c = a.command
     if c == "recent":
         cmd_recent()
+        return
+    if c == "fill":  # Excel が使えない日のつなぎ
+        cmd_recent()
+        cmd_fill()
         return
     if c in ("calendar", "all"):
         cmd_calendar(a.years)
