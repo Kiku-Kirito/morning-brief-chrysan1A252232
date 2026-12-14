@@ -25,7 +25,7 @@ if ($Register) {
 
 $base = "https://raw.githubusercontent.com/Kiku-Kirito/morning-brief-chrysan1A252232/claude/project-thread-2jm203/trader"
 $files = @("rss.py", "loader.py", "config.py", "collect_daily_bars.py", "collect_minute_bars.py",
-           "analyze_habits.py", "backtest.py", "screen_universe.py", "fetch_us_data.py", "intraday_lab.py", "market_regime.py", "daily_lab.py", "stock_profile.py", "sanity_check.py", "tape_recorder.py", "run_tape.ps1", "jquants_fetch.py", "stock_lab.py", "ideas_lab.py", "avoid_list.py", "preflight.py", "portfolio_lab.py", "free_data.py", "uptrend_lab.py",
+           "analyze_habits.py", "backtest.py", "screen_universe.py", "fetch_us_data.py", "intraday_lab.py", "market_regime.py", "daily_lab.py", "stock_profile.py", "sanity_check.py", "tape_recorder.py", "run_tape.ps1", "jquants_fetch.py", "stock_lab.py", "ideas_lab.py", "avoid_list.py", "preflight.py", "portfolio_lab.py", "free_data.py", "uptrend_lab.py", "index_bucket.py",
            "daily_strategies.py", "disclosure_scorer.py", "paper_trade.py", "run_daily.ps1", "run_morning.ps1")
 if (-not $NoUpdate -and -not $SelfUpdated) {
     # まずこのスクリプト自身を最新にして、最新版で最初からやり直す（新しいファイルや手順もその日から反映される）
@@ -77,6 +77,7 @@ $steps = @(
     @("J-Quants の直近データ（日足・信用残・空売りの報告）", "jquants_fetch.py recent"),
     @("Excel が使えなかった日の日足を J-Quants で補う（値段の基準が合う銘柄だけ）", "jquants_fetch.py fill"),
     @("付け合わせできなかった過去の日を、日足がそろってから付け合わせる", "paper_trade.py catchup"),
+    @("指数を持つ枠（1306 を持ち続けたら、ペーパー）", "index_bucket.py"),
     @("J-Quants の銘柄ごとの日足を作り直す", "jquants_fetch.py build"),
     @("無料データ（決算予定・大口の空売り。J-Quants をやめたあと用）", "free_data.py all"),
     @("買わない銘柄リスト（スイング枠、次の営業日用）", "avoid_list.py")

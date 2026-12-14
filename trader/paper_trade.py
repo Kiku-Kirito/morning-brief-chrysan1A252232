@@ -54,6 +54,8 @@ EXHAUST_MIN_VOL = 3.9  # 寄り天売りは荒い銘柄だけ（荒い PF 1.22/1
 PANIC_MIN_VOL = 3.1  # 急落の戻りは中以上の荒さ（荒い 1.42/1.26、おとなしい 1.20/1.02）
 GAPDOWN_VOL_BAND = (2.2, 4.2)  # 窓下げの買いは中くらいの荒さを優先（中 1.28/1.32）
 MAX_POSITIONS = 5
+WIDE_EXHAUST_FROM = "2026-12-15"  # 寄り天売りの監視を、売買の多い全銘柄（約 850）に広げた日（Rihito 12/15 承認）
+WIDE_MIN_PRICE = 200  # 広げた分は、前日終値 200 円以上だけ（検証と同じ）
 # 12/11 Rihito「手法は分散しても良い」: 手法ごとに枠を配分し、余った枠はほかの手法に回す（付け合わせで決める）
 QUOTA = {"panic": 2, "gapdown": 2, "exhaust": 1}
 QUOTA_ORDER = ["panic", "gapdown", "exhaust"]  # 検証で強い順
@@ -248,12 +250,159 @@ def make_signals(date: dt.date | None = None) -> list[dict]:
 
 
 def load_any(code: str) -> pd.DataFrame:
-    """対象銘柄は data/daily（当日分は 1 分足で補う）、それ以外は data/screen から読む。"""
+    """対象銘柄は data/daily（当日分は 1 分足で補う）、選別銘柄は data/screen、
+    それ以外（12/15 に広げた寄り天売りの銘柄）は J-Quants の日足＋楽天の大引け後の記録から読む。"""
     from daily_strategies import load_daily_any
 
     if (DATA_DIR / "daily" / f"{code}.csv").exists():
         return load_daily(code)
-    return load_daily_any(code, DATA_DIR, "screen")
+    if (DATA_DIR / "screen" / f"{code}.csv").exists():
+        return load_daily_any(code, DATA_DIR, "screen")
+    d = wide_bars(code)
+    if d.empty:
+        raise FileNotFoundError(code)
+    return d
+
+
+_WIDE: dict = {}
+
+
+def _jq_recent() -> dict:
+    """J-Quants の日付ごとの日足（調整前、直近 40 日）を銘柄ごとに。data/jq_daily を作り直す前の日の分を足すのに使う。"""
+    if "jq" not in _WIDE:
+        out = {}
+        files = sorted((DATA_DIR / "jq" / "daily_by_date").glob("*.csv.gz"))[-40:]
+        parts = []
+        for f in files:
+            try:
+                parts.append(pd.read_csv(f, dtype=str, usecols=lambda c: c in ("Date", "Code", "O", "H", "L", "C", "Vo", "AdjFactor")))
+            except Exception:
+                continue
+        if parts:
+            j = pd.concat(parts, ignore_index=True)
+            j["code"] = j["Code"].astype(str).map(lambda c: c[:4] if len(c) == 5 and c.endswith("0") else c)
+            for c, g in j.groupby("code"):
+                out[c] = g
+        _WIDE["jq"] = out
+    return _WIDE["jq"]
+
+
+def wide_bars(code: str) -> pd.DataFrame:
+    """J-Quants の銘柄ごとの日足（data/jq_daily、調整後）に、楽天の大引け後の記録（data/eod、調整前・前日終値つき）と
+    J-Quants の直近の日足（調整前）をつなぐ。つなぎ目で値段の基準がずれる（株式分割など）銘柄は、split_bad=True にする。"""
+    from avoid_list import daily_bars, load_eod
+
+    if "eod" not in _WIDE:
+        _WIDE["eod"] = load_eod()
+    eod = _WIDE["eod"]
+    d = daily_bars(code, eod).copy()
+    if d.empty:
+        return pd.DataFrame()
+    d["src"] = "jq"
+    if len(eod):
+        e = eod[eod["コード"] == code]
+        if len(e) and "前日終値" in e.columns:
+            pc = dict(zip(e["日付"], pd.to_numeric(e["前日終値"], errors="coerce")))
+            d["rss_prev"] = d["日付"].map(pc)
+            d.loc[d["日付"].isin(pc), "src"] = "eod"
+    g = _jq_recent().get(code)
+    bad = False
+    if g is not None and len(g):
+        last = d["日付"].max()
+        g = g.assign(日付=g["Date"].str.replace("-", "/").str[:10])
+        g = g[g["日付"] > last]
+        if len(g):
+            if (pd.to_numeric(g["AdjFactor"], errors="coerce").fillna(1) != 1).any():
+                bad = True
+            add = pd.DataFrame({"日付": g["日付"], "始値": g["O"], "高値": g["H"], "安値": g["L"], "終値": g["C"],
+                                "出来高": g["Vo"], "src": "jq_raw"})
+            d = pd.concat([d, add], ignore_index=True)
+    d.index = pd.to_datetime(d["日付"].astype(str).str.replace("/", "-").str[:10])
+    out = pd.DataFrame({"open": pd.to_numeric(d["始値"], errors="coerce"), "high": pd.to_numeric(d["高値"], errors="coerce"),
+                        "low": pd.to_numeric(d["安値"], errors="coerce"), "close": pd.to_numeric(d["終値"], errors="coerce"),
+                        "volume": pd.to_numeric(d["出来高"], errors="coerce"), "src": d["src"].to_numpy(),
+                        "rss_prev": pd.to_numeric(d.get("rss_prev"), errors="coerce") if "rss_prev" in d else np.nan},
+                       index=d.index)
+    out = out.dropna(subset=["open", "high", "low", "close"]).sort_index()
+    out = out[~out.index.duplicated(keep="last")]
+    out.attrs["split_bad"] = bad
+    return out
+
+
+def wide_exhaust_signals(date: pd.Timestamp, expected: pd.Timestamp, known: set[str]) -> list[dict]:
+    """寄り天売りだけ、売買の多い全銘柄（20 日平均の売買代金 5 億円以上・前日終値 200 円以上）に広げる。
+    ルール（前日 +5%、寄りが +1% 以上、荒さ 3.9% 以上、損切り 3%、引けで手仕舞い）は同じ。universe=new で記録する。"""
+    if date < pd.Timestamp(WIDE_EXHAUST_FROM):
+        return []
+    from pathlib import Path
+
+    up = Path(__file__).resolve().parent / "reports" / f"open_universe_{date:%Y%m%d}.csv"
+    try:
+        if not up.exists():
+            from avoid_list import write_open_universe
+
+            up = write_open_universe(date)
+        uni = pd.read_csv(up, dtype={"code": str})
+    except Exception as e:
+        print(f"★ 寄り天売りの広い監視：銘柄の一覧が作れませんでした（{e}）")
+        return []
+    sectors = _issue_sectors()
+    out, stale, split_bad, n = [], 0, 0, 0
+    for code in uni["code"].astype(str).str.strip():
+        if code in known or code == "1306":
+            continue
+        try:
+            d = wide_bars(code)
+        except Exception:
+            continue
+        d = d[d.index < date]
+        if len(d) < 22:
+            continue
+        n += 1
+        if d.index[-1] != expected:
+            stale += 1
+            continue
+        prev_close = float(d["close"].iloc[-1])
+        if prev_close < WIDE_MIN_PRICE:
+            continue
+        base_prev = float(d["close"].iloc[-2])
+        rp = d["rss_prev"].iloc[-1] if "rss_prev" in d else np.nan
+        if pd.notna(rp) and rp > 0:
+            # 楽天の前日終値（調整前）と、つないだ前日の終値がずれていれば、分割などで基準が違う
+            if abs(base_prev / rp - 1) > 0.005:
+                split_bad += 1
+                continue
+            base_prev = float(rp)
+        if d.attrs.get("split_bad") and (d["src"].iloc[-2:] == "jq_raw").any():
+            split_bad += 1
+            continue
+        chg = prev_close / base_prev - 1
+        if chg < EXHAUST:
+            continue
+        v = vol20(d)
+        SECTORS.setdefault(code, sectors.get(code, ""))
+        out.append({"date": date.strftime("%Y-%m-%d"), "code": code, "prev_close": prev_close,
+                    "basis_date": expected.strftime("%Y-%m-%d"), "vol20": round(v, 2), "universe": "new",
+                    **({"shadow": True, "note": f"荒さ {v:.1f}% < {EXHAUST_MIN_VOL} で見送り"} if v < EXHAUST_MIN_VOL else {}),
+                    "strategy": "exhaust", "side": -1,
+                    "reason": f"前日 {chg * 100:+.1f}% の大陽線／寄りが {prev_close * (1 + EXHAUST_MIN_GAP):,.1f} 円以上なら（広げた銘柄）",
+                    "trigger": round(prev_close * (1 + EXHAUST_MIN_GAP), 1), "trigger_dir": "above",
+                    "priority": 0.5 + chg, "stop_pct": EXHAUST_STOP})
+    print(f"寄り天売りの広い監視：{n} 銘柄を確認、候補 {len(out)}"
+          + (f"（前営業日の足がない {stale}）" if stale else "") + (f"（分割などで基準が合わず除外 {split_bad}）" if split_bad else ""))
+    return out
+
+
+def _issue_sectors() -> dict:
+    p = DATA_DIR / "jq" / "issues.csv"
+    if not p.exists():
+        return {}
+    try:
+        iss = pd.read_csv(p, dtype=str)
+        col = "S33Nm" if "S33Nm" in iss.columns else "S33"
+        return dict(zip(iss["code"].astype(str), iss[col].fillna("")))
+    except Exception:
+        return {}
 
 
 def broad_signals(date: pd.Timestamp, skip: set[str], expected: pd.Timestamp | None, buy_ok: bool = True) -> list[dict]:
@@ -299,11 +448,13 @@ def broad_signals(date: pd.Timestamp, skip: set[str], expected: pd.Timestamp | N
                         "conditional": True})
         if chg >= EXHAUST:
             out.append({**base, **({"shadow": True, "note": f"荒さ {v:.1f}% < {EXHAUST_MIN_VOL} で見送り"} if v < EXHAUST_MIN_VOL else {}),
-                        "strategy": "exhaust", "side": -1,
+                        "strategy": "exhaust", "side": -1, "universe": "old",
                         "reason": f"前日 {chg * 100:+.1f}% の大陽線／寄りが {prev_close * (1 + EXHAUST_MIN_GAP):,.1f} 円以上なら",
                         "trigger": round(prev_close * (1 + EXHAUST_MIN_GAP), 1), "trigger_dir": "above", "priority": 0.5 + chg, "stop_pct": EXHAUST_STOP})
     if stale:
         print(f"（選別銘柄のうち {stale} 銘柄は前営業日 {expected:%Y-%m-%d} の日足がなく、シグナルを出していません）")
+    known = set(sectors)
+    out += wide_exhaust_signals(date, expected, known)
     return out
 
 
@@ -547,12 +698,27 @@ def market_breadth(date: pd.Timestamp) -> dict | None:
     return {"gapdown": n_gap, "panic": n_panic, "covered": len(m), "universe": len(uni)}
 
 
-def cmd_settle(date: str | None = None) -> None:
+def cmd_settle(date: str | None = None, partial_ok: bool = False) -> None:
     path = PAPER / f"signals_{date or today()}.json"
     if not path.exists():
         print("今日のシグナルの記録がありません（朝の実行が動かなかった可能性があります）")
         return
     sigs = json.loads(path.read_text(encoding="utf-8"))
+    if not partial_ok and sigs:
+        # 日足のそろっていない銘柄があるときは、その日を丸ごとあとに回す（枠の配分を 1 回で正しく決めるため）。
+        # Excel が使えない日や、広げた銘柄の日足が翌朝にしか来ない日は、翌朝の catchup で付け合わせる。
+        day0 = pd.Timestamp(sigs[0]["date"])
+        missing = set()
+        for x in sigs:
+            try:
+                if day0 not in load_any(x["code"]).index:
+                    missing.add(x["code"])
+            except FileNotFoundError:
+                continue
+        if missing:
+            print(f"{day0:%m/%d} の日足がまだない銘柄が {len(missing)} あるので、付け合わせは日足がそろってから行います"
+                  f"（例 {', '.join(sorted(missing)[:5])}）")
+            return
     rows, cands = [], []
     # 朝に決算の予定が確かめられなかった（または後から短信が反映された）分を、付け合わせの前に確かめ直す
     earn_cache: dict = {}
@@ -678,12 +844,13 @@ def cmd_catchup(days: int = 10) -> None:
                     missing.append(x["code"])
             except FileNotFoundError:
                 continue
-        if missing:
-            print(f"{day:%m/%d}: まだ日足がない銘柄があるので待ちます（{', '.join(sorted(set(missing)))}）")
+        late = len(pd.bdate_range(day, pd.Timestamp.today().normalize())) > 4
+        if missing and not late:
+            print(f"{day:%m/%d}: まだ日足がない銘柄があるので待ちます（{', '.join(sorted(set(missing))[:10])}）")
             continue
         found = True
-        print(f"\n■ {day:%m/%d} の付け合わせ（遅れて実行）")
-        cmd_settle(day_s)
+        print(f"\n■ {day:%m/%d} の付け合わせ（遅れて実行）" + ("。日足が来ない銘柄は除いて記録" if missing else ""))
+        cmd_settle(day_s, partial_ok=True)
     if not found:
         print("遅れて付け合わせる日はありません")
 
@@ -741,6 +908,13 @@ def cmd_summary() -> None:
             pf_s = f"{pf:.2f}" if pf < 1e6 else "—（負けなし）"
             total = pd.to_numeric(t[yen], errors="coerce").sum() if yen in t.columns else 0
             print(f"  {name}: {len(t)} 回、合計 {total:+,.0f} 円、PF {pf_s}")
+    if "universe" in df.columns:
+        ex = df[(df["strategy"] == "exhaust") & df["universe"].notna()]
+        if len(ex):
+            g = ex.groupby("universe")["pnl_pct"]
+            print("\n■ 寄り天売り：前からの銘柄（old）と 12/15 に広げた銘柄（new）")
+            print(pd.DataFrame({"回数": g.size(), "勝率%": g.apply(lambda x: (x > 0).mean() * 100).round(1),
+                                "平均%": g.mean().round(3)}).to_string())
     if "news_align" in df.columns and df["news_align"].notna().any():
         g = df.groupby("news_align")["pnl_pct"]
         t = pd.DataFrame({"回数": g.size(), "勝率%": g.apply(lambda x: (x > 0).mean() * 100).round(1), "平均%": g.mean().round(3)})
