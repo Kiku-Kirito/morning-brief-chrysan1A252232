@@ -649,6 +649,45 @@ def cmd_settle(date: str | None = None) -> None:
     cmd_summary()
 
 
+def cmd_catchup(days: int = 10) -> None:
+    """付け合わせできなかった過去の日（Excel が使えなかった日など）を、日足がそろってから付け合わせる。
+
+    今日の分は対象外（夕方の settle に任せる）。判定（前日 TOPIX・全体の売られ方・決算）は、
+    cmd_settle がシグナルの日付で行う。その日の銘柄の日足が 1 つでも欠けていれば、そろうまで待つ。
+    """
+    ledger = PAPER / "ledger.csv"
+    done = set()
+    if ledger.exists():
+        old = pd.read_csv(ledger, dtype=str)
+        done = set(zip(old["date"], old["code"], old["strategy"]))
+    limit = (pd.Timestamp.today().normalize() - pd.Timedelta(days=days)).strftime("%Y%m%d")
+    found = False
+    for path in sorted(PAPER.glob("signals_*.json")):
+        day_s = path.stem.split("_")[1]
+        if day_s >= today() or day_s < limit:
+            continue
+        sigs = json.loads(path.read_text(encoding="utf-8"))
+        todo = [x for x in sigs if (str(x["date"]), str(x["code"]), str(x["strategy"])) not in done]
+        if not todo:
+            continue
+        day = pd.Timestamp(day_s)
+        missing = []
+        for x in sigs:
+            try:
+                if day not in load_any(x["code"]).index:
+                    missing.append(x["code"])
+            except FileNotFoundError:
+                continue
+        if missing:
+            print(f"{day:%m/%d}: まだ日足がない銘柄があるので待ちます（{', '.join(sorted(set(missing)))}）")
+            continue
+        found = True
+        print(f"\n■ {day:%m/%d} の付け合わせ（遅れて実行）")
+        cmd_settle(day_s)
+    if not found:
+        print("遅れて付け合わせる日はありません")
+
+
 def news_scores(date: str) -> dict:
     """朝 7:50 の「業種の見通し」の点数（業種 → -2〜+2）。取引の向きと同じか逆かを記録するためだけに使う。"""
     import urllib.request
@@ -711,10 +750,12 @@ def cmd_summary() -> None:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("command", choices=["signals", "settle", "summary"])
+    ap.add_argument("command", choices=["signals", "settle", "summary", "catchup"])
     ap.add_argument("--date", help="settle で付け合わせる日（例 20261208）。省略で今日")
     a = ap.parse_args()
     if a.command == "settle":
         cmd_settle(a.date)
+    elif a.command == "catchup":
+        cmd_catchup()
     else:
         {"signals": cmd_signals, "summary": cmd_summary}[a.command]()

@@ -76,6 +76,7 @@ $steps = @(
     @("地合い別の成績（守り・普通・攻めの日で手法の成績がどう違うか）", "market_regime.py backtest"),
     @("J-Quants の直近データ（日足・信用残・空売りの報告）", "jquants_fetch.py recent"),
     @("Excel が使えなかった日の日足を J-Quants で補う（値段の基準が合う銘柄だけ）", "jquants_fetch.py fill"),
+    @("付け合わせできなかった過去の日を、日足がそろってから付け合わせる", "paper_trade.py catchup"),
     @("J-Quants の銘柄ごとの日足を作り直す", "jquants_fetch.py build"),
     @("無料データ（決算予定・大口の空売り。J-Quants をやめたあと用）", "free_data.py all"),
     @("買わない銘柄リスト（スイング枠、次の営業日用）", "avoid_list.py")
