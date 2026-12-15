@@ -1,0 +1,196 @@
+{
+  "date": "2026-12-16",
+  "generated_at": "2026-12-16T07:50:00+09:00",
+  "headline": "NYダウは786ドル安で約8カ月ぶり安値、日経平均も485円安。東京は曇りで最高9℃、日銀会合は明日から",
+  "weather": {
+    "area": "東京・新宿区周辺",
+    "summary": "一日中曇り、降水確率30〜40%",
+    "high": 9,
+    "low": 6,
+    "periods": [
+      {
+        "label": "朝",
+        "time": "6–9時",
+        "weather": "曇り",
+        "icon": "cloud",
+        "temp": 7,
+        "pop": 30
+      },
+      {
+        "label": "昼",
+        "time": "12–15時",
+        "weather": "曇り",
+        "icon": "cloud",
+        "temp": 9,
+        "pop": 40
+      },
+      {
+        "label": "夕方",
+        "time": "15–18時",
+        "weather": "曇り",
+        "icon": "cloud",
+        "temp": 8,
+        "pop": 30
+      },
+      {
+        "label": "夜",
+        "time": "18–24時",
+        "weather": "曇り",
+        "icon": "cloud",
+        "temp": 7,
+        "pop": 30
+      }
+    ],
+    "advice": "最高9℃と冷え込む一日。コートと手袋を用意し、にわか雨に備えて折りたたみ傘があると安心です。",
+    "source": {
+      "title": "tenki.jp 新宿区の天気",
+      "url": "https://tenki.jp/forecast/3/16/4410/13104/"
+    }
+  },
+  "market": {
+    "as_of": "日本株は12/15(火)終値、米国株・為替は12/15(火)NY終値",
+    "indices": [
+      {
+        "name": "日経平均",
+        "value": 58198.21,
+        "change": -485.35,
+        "change_pct": -0.83
+      },
+      {
+        "name": "TOPIX",
+        "value": 3785.84,
+        "change": -29.52,
+        "change_pct": -0.77
+      },
+      {
+        "name": "S&P500",
+        "value": 6893.46,
+        "change": -91.12,
+        "change_pct": -1.3
+      },
+      {
+        "name": "ナスダック",
+        "value": 23106.43,
+        "change": -202.32,
+        "change_pct": -0.87
+      },
+      {
+        "name": "ダウ",
+        "value": 47713.51,
+        "change": -786.04,
+        "change_pct": -1.62
+      }
+    ],
+    "fx": [
+      {
+        "name": "ドル円",
+        "value": 161.78,
+        "change": -0.03,
+        "change_pct": -0.02
+      }
+    ],
+    "highlights": [
+      "NYダウは5日続落し、終値で約8カ月ぶりの安値。11月の米卸売物価（PPI）でコア指数が予想を上回り、FRBの追加利上げ警戒が強まった。",
+      "エヌビディアが中国向けAI半導体の出荷を一時停止と報じられ売られた。AI投資の採算への不安も重しに。",
+      "日経平均は半導体関連の売りで反落したが、終値では5万8000円台を維持した。",
+      "NY原油（WTI）は76ドル台と約4カ月半ぶりの安値。供給過剰観測が背景。"
+    ],
+    "today": [
+      "08:50 日本の貿易統計（11月）・機械受注（10月）",
+      "13:30 日本の第3次産業活動指数（10月）",
+      "16:00 英国の消費者物価指数（11月）",
+      "22:30 米国の住宅着工件数（11月）",
+      "明日17日から日銀の金融政策決定会合（18日昼ごろ結果公表）。1.25%→1.5%への利上げ織り込みが9割超"
+    ],
+    "sources": [
+      {
+        "title": "日本経済新聞 NYダウ786ドル安",
+        "url": "https://www.nikkei.com/article/DGXZQOFL1603B0W6A211C2000000/"
+      },
+      {
+        "title": "共同通信 NY株続落（Yahoo!ニュース）",
+        "url": "https://news.yahoo.co.jp/articles/dbdb2e68edc1d2201b7f9f5184f25e9c7bad1348"
+      },
+      {
+        "title": "共同通信 NY円（熊本日日新聞）",
+        "url": "https://www.kumanichi.com/articles/2069141"
+      },
+      {
+        "title": "OANDA 日経平均サマリー（15日）",
+        "url": "https://www.oanda.jp/lab-education/market_news/mn_1048972_202612151746/"
+      },
+      {
+        "title": "みんかぶFX 米国株概況",
+        "url": "https://fx.minkabu.jp/news/387221"
+      }
+    ]
+  },
+  "news": [
+    {
+      "category": "国内経済",
+      "title": "日銀、17〜18日の会合で1.5%への利上げが濃厚",
+      "summary": "市場は12月の利上げをほぼ織り込み済み（織り込み97%）。焦点は反対票の有無と、植田総裁会見での今後の利上げペース。ドル円は160〜163円台で、162円超は介入警戒が上値を抑えるとの見方。",
+      "url": "https://www.matsui.co.jp/money-satellite/column/fx/cl-2026121401_fx.html",
+      "source": "松井証券"
+    },
+    {
+      "category": "海外",
+      "title": "NY株786ドル安、約8カ月ぶり安値",
+      "summary": "15日のNYダウは5営業日続落。AI投資の採算不安に加え、FRB高官の発言で金融引き締め長期化観測が強まった。ナスダックも202ポイント安。",
+      "url": "https://news.yahoo.co.jp/articles/dbdb2e68edc1d2201b7f9f5184f25e9c7bad1348",
+      "source": "共同通信"
+    },
+    {
+      "category": "スタートアップ・テック",
+      "title": "AI安全性のIrregularが2億ドル調達、評価額15億ドルに",
+      "summary": "OpenAIやAnthropicのモデルのサイバー能力を公開前に検証するイスラエルの企業。Greenoaks主導のシリーズBで、AIの封じ込め検証の需要が高まっている。",
+      "url": "https://techstartups.com/2026/12/15/ai-safety-startup-irregular-raises-200m-at-1-5b-valuation-after-rogue-ai-agent-breaches-involving-openai-anthropic-and-meta/",
+      "source": "TechStartups"
+    },
+    {
+      "category": "スタートアップ・テック",
+      "title": "エヌビディア、中国向けAIチップ4製品の出荷を一時停止と報道",
+      "summary": "ロイターが関係者の話として報じた。ByteDanceやAlibabaなどの大型注文の行方が不透明に。全面キャンセルは確認されていない。",
+      "url": "https://techstartups.com/2026/12/15/nvidia-halts-shipments-of-us-approved-ai-chips-to-china-in-major-strategy-reversal-report/",
+      "source": "TechStartups"
+    },
+    {
+      "category": "海外",
+      "title": "バフェット氏、全株を一族の財団に寄付　遺言書で判明",
+      "summary": "バークシャー株（1500億ドル超）を3人の子が運営する財団に寄付。財団の資産は死後20年以内に配り終えるのが望ましいとした。",
+      "url": "https://www.kumanichi.com/articles/2069131",
+      "source": "共同通信（熊本日日新聞）"
+    },
+    {
+      "category": "海外",
+      "title": "G20首脳宣言、不必要な輸出規制の回避を要請",
+      "summary": "重要鉱物などの供給網の安定が世界経済の成長に欠かせないと指摘し、必要性の乏しい輸出制限を控えるよう各国に求めた。",
+      "url": "https://www.kumanichi.com/articles/2069124",
+      "source": "共同通信（熊本日日新聞）"
+    },
+    {
+      "category": "海外",
+      "title": "NY原油が反落、約4カ月半ぶり安値の76ドル台",
+      "summary": "WTIは前日比1.44ドル安の76.08ドル。供給過剰の見通しに加え、米国の利上げで景気が減速すれば需要が弱まるとの懸念が売りを誘った。",
+      "url": "https://www.kumanichi.com/articles/2069138",
+      "source": "共同通信（熊本日日新聞）"
+    },
+    {
+      "category": "国内社会",
+      "title": "内密出産の国指針、見直しを検討　こども政策担当相が表明",
+      "summary": "15日の閣議後会見で表明。2022年策定の指針が改定されれば初。与党PTが医療機関への支援や出自情報の公的保管を提言していた。",
+      "url": "https://www.kumanichi.com/articles/2068827",
+      "source": "熊本日日新聞"
+    }
+  ],
+  "trivia": [
+    {
+      "title": "ボストン茶会事件（1773年）",
+      "body": "英国の茶への課税に反発した植民地の人々が、ボストン港で茶箱を海に投げ込んだ。「代表なくして課税なし」は、税と政治参加の関係を考える有名な出来事で、のちの米国独立につながった。"
+    },
+    {
+      "title": "カザフスタンが独立を宣言（1991年）",
+      "body": "ソ連崩壊の過程で、中央アジアのカザフスタンが1991年12月16日に独立を宣言した。資源国として、石油やウランの産出で知られる。"
+    }
+  ]
+}
