@@ -53,6 +53,20 @@ if (-not (Test-Path "reports\screen.csv")) {
 }
 "`n対象銘柄: $(python -c "import config; print(len(config.SYMBOLS), ' '.join(config.SECTORS))")" | Out-File $report -Append -Encoding utf8
 
+# Excel と RSS が使えるかを、時間を区切って確かめる（12/15：ライセンス切れの Excel で取得が 16 時間止まった）。
+# 使えなければ、楽天から取る手順は飛ばす（J-Quants の日足で補う手順は動く）
+$excelOk = $false
+try {
+    $p = Start-Process python -ArgumentList "preflight.py excel" -NoNewWindow -PassThru -RedirectStandardOutput "reports\excel_check.txt"
+    if ($p.WaitForExit(120000)) { $excelOk = ($p.ExitCode -eq 0) } else { $p.Kill(); "Excel の確認が 2 分で終わらず止めました" | Out-File "reports\excel_check.txt" -Append -Encoding utf8 }
+} catch { }
+$rssSteps = @("collect_daily_bars.py", "collect_minute_bars.py")
+if (-not $excelOk) {
+    $msg = "★ Excel と RSS が使えないため、楽天から取る手順（日足・分足）は飛ばします。日足は J-Quants で補います"
+    Write-Host $msg
+    "`n$msg`n$(Get-Content reports\excel_check.txt -Raw -ErrorAction SilentlyContinue)" | Out-File $report -Append -Encoding utf8
+}
+
 $steps = @(
     @("日足の取得", "collect_daily_bars.py"),
     @("選別銘柄（約 200）の直近日足の更新", "collect_daily_bars.py --screen"),
@@ -83,6 +97,10 @@ $steps = @(
     @("買わない銘柄リスト（スイング枠、次の営業日用）", "avoid_list.py")
 )
 foreach ($s in $steps) {
+    if (-not $excelOk -and ($rssSteps -contains ($s[1] -split " ")[0])) {
+        "`n===== $($s[0]) =====`n（Excel が使えないため飛ばしました）" | Out-File $report -Append -Encoding utf8
+        continue
+    }
     Write-Host "▶ $($s[0])"
     "`n===== $($s[0]) =====" | Out-File $report -Append -Encoding utf8
     $out = Invoke-Expression "python $($s[1]) 2>&1" | Out-String

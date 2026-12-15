@@ -267,6 +267,9 @@ def tape_parts() -> None:
 
 def main() -> None:
     mode = sys.argv[1] if len(sys.argv) > 1 else "morning"
+    if mode == "excel":  # 夕方の処理の前に、Excel と RSS が使えるかだけを見る（使えなければ終了コード 1）
+        excel_rss()
+        sys.exit(1 if problems else 0)
     today = pd.Timestamp(dt.date.today())
     print(f"■ 実行前の点検（{mode}、{dt.datetime.now():%Y-%m-%d %H:%M}）", flush=True)
     check("プログラム", code_files)
