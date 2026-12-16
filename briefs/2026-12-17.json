@@ -1,0 +1,113 @@
+{
+  "date": "2026-12-17",
+  "generated_at": "2026-12-17T07:50:00+09:00",
+  "headline": "日銀会合が今日から。NY株は反発、日経平均は小幅続落の5万8033円。東京は雨のち晴れで最高8℃",
+  "weather": {
+    "area": "東京・新宿区周辺",
+    "summary": "雨のち晴れ、午前〜昼は雨が強まる",
+    "high": 8,
+    "low": 6,
+    "periods": [
+      { "label": "朝", "time": "6–9時", "weather": "曇り、のち小雨", "icon": "rain", "temp": 7, "pop": 70 },
+      { "label": "昼", "time": "12–15時", "weather": "雨", "icon": "rain", "temp": 6, "pop": 90 },
+      { "label": "夕方", "time": "15–18時", "weather": "曇り", "icon": "cloud", "temp": 7, "pop": 40 },
+      { "label": "夜", "time": "18–24時", "weather": "晴れ", "icon": "sun", "temp": 7, "pop": 20 }
+    ],
+    "advice": "朝から昼にかけて雨で、気温は6〜8℃と冷え込みます。傘と厚手のコートを忘れずに。明日は晴れて最高17℃まで上がる予報です。",
+    "source": { "title": "tenki.jp 新宿区の天気", "url": "https://tenki.jp/forecast/3/16/4410/13104/" }
+  },
+  "market": {
+    "as_of": "日本株は12/16(水)終値、米国株は12/16(水)NY終値",
+    "indices": [
+      { "name": "日経平均", "value": 58033.11, "change": -165.1, "change_pct": -0.28 },
+      { "name": "TOPIX", "value": 3748.34, "change": -37.5, "change_pct": -0.99 },
+      { "name": "S&P500", "value": 6974.08, "change": 80.62, "change_pct": 1.17 },
+      { "name": "ナスダック", "value": 23448.5, "change": 342.07, "change_pct": 1.48 },
+      { "name": "ダウ", "value": 47916.42, "change": 202.91, "change_pct": 0.43 }
+    ],
+    "fx": [
+      { "name": "ドル円", "value": 162.19, "change": 0.41, "change_pct": 0.25 }
+    ],
+    "highlights": [
+      "NYダウは6営業日ぶりに反発。米中首脳が半導体分野での協力で一致したと中国外務省が発表し、エヌビディアなど半導体株が買われた。",
+      "マイクロンがアップルとの大型契約を発表して上昇。同社は米国時間17日に決算を控える。",
+      "日経平均は朝方に1300円超下げて5万6800円台を付けたが、後場に持ち直し58000円台を維持して小幅安で終えた。",
+      "ドル円は162円台の高値圏。FRBのタカ派姿勢で介入のハードルは高いとの見方が出ている。"
+    ],
+    "today": [
+      "08:50 日銀の資金循環統計（速報）",
+      "日銀の金融政策決定会合が開幕（結果は18日に公表予定）",
+      "米国時間 マイクロンの決算発表（NY引け後の見込み）"
+    ],
+    "sources": [
+      { "title": "OANDA 日経平均サマリー（16日）", "url": "https://www.oanda.jp/lab-education/market_news/mn_1049208_202612161753/" },
+      { "title": "みんかぶFX 米国株概況（12/17）", "url": "https://fx.minkabu.jp/news/387373" },
+      { "title": "日本経済新聞 NYダウ反発", "url": "https://www.nikkei.com/article/DGXZQOFL1702V0X11C26A2000000/" },
+      { "title": "共同通信 NY株反発（Yahoo!ニュース）", "url": "https://news.yahoo.co.jp/articles/915076a35c42d641ac85fd4bfff5e005dd8945ec" },
+      { "title": "Fisco 12月16日のNY為替概況（investing.com）", "url": "https://jp.investing.com/news/forex-news/article-1792209" },
+      { "title": "みんかぶFX ドル円 NY為替序盤", "url": "https://fx.minkabu.jp/news/387349" }
+    ]
+  },
+  "news": [
+    {
+      "category": "国内社会",
+      "title": "私的「訓練」で陸自隊員死亡、5人を逮捕",
+      "summary": "9月に長野県松本市の山中で行われた私的な訓練で20代の3等陸尉が死亡し、長野県警が企画者と現役隊員4人を傷害容疑で逮捕した。口外しない見返りに数百万円を要求した疑いも報じられている。",
+      "url": "https://news.yahoo.co.jp/pickup/6606509",
+      "source": "朝日新聞"
+    },
+    {
+      "category": "国内経済",
+      "title": "パーク24に行政指導、顧客情報流出で",
+      "summary": "個人情報保護委員会が、タイムズカーの免許証画像などの流出を受け、運営会社と親会社に行政指導を行った。安全管理の不備を指摘している。",
+      "url": "https://news.yahoo.co.jp/pickup/6606490",
+      "source": "朝日新聞"
+    },
+    {
+      "category": "国内経済",
+      "title": "三菱重工に下請法違反で勧告、公取委",
+      "summary": "航空機部品の金型などを委託先36社に無償で保管させていたとして、公正取引委員会が再発防止を勧告した。保管料1億8000万円は返金済み。",
+      "url": "https://news.yahoo.co.jp/pickup/6606453",
+      "source": "テレビ朝日系（ANN）"
+    },
+    {
+      "category": "国内経済",
+      "title": "韓国からの訪日客、初の年間1千万人超え",
+      "summary": "日本政府観光局によると、今年1〜11月で韓国からの訪日客が初めて1千万人を超え、国・地域別で過去最高だった中国の年間記録を塗り替えた。",
+      "url": "https://news.yahoo.co.jp/pickup/6606465",
+      "source": "朝日新聞"
+    },
+    {
+      "category": "海外",
+      "title": "高市首相が習主席とやり取り、台湾発言後で初",
+      "summary": "G20サミットに合わせて訪れた米マイアミで、高市首相が中国の習近平国家主席と言葉を交わした。台湾有事をめぐる発言後では初の対話で、首相は「建設的かつ安定的な関係を構築したい」と述べた。",
+      "url": "https://news.yahoo.co.jp/pickup/6606485",
+      "source": "TBS NEWS DIG"
+    },
+    {
+      "category": "海外",
+      "title": "G20でトランプ氏の「G2」演出が目立つ",
+      "summary": "G20首脳会議と米中首脳会談を終え、トランプ大統領は習主席と肩を並べる「G2」の演出が目立った。プーチン大統領の参加に欧州首脳が批判し、各国の溝が広がっている。",
+      "url": "https://news.yahoo.co.jp/pickup/6606499",
+      "source": "TBS NEWS DIG"
+    },
+    {
+      "category": "スタートアップ・テック",
+      "title": "AIセキュリティのAurascape、シリーズBで5,500万ドル調達",
+      "summary": "AIアプリやエージェントを守るAurascapeが調達し、累計調達額は1億ドルを超えた。端末・ネットワーク・クラウドの3方面からAI利用を一元管理するプラットフォームも公開した。",
+      "url": "https://thebridge.jp/2026/12/aurascape-series-b",
+      "source": "THE BRIDGE"
+    },
+    {
+      "category": "スタートアップ・テック",
+      "title": "Claudeに頼んでスマホのウィジェットを作れる機能がベータ公開",
+      "summary": "iPhone・iPad・Androidのホーム画面用ウィジェットをClaudeに作らせる機能が、有料プラン向けにベータ提供された。連携した1つのアプリか許可したWebサイトの情報を表示し、約15〜60分ごとに更新される。",
+      "url": "https://thebridge.jp/2026/12/claude-widgets-beta",
+      "source": "THE BRIDGE"
+    }
+  ],
+  "trivia": [
+    { "title": "飛行機の日", "body": "1903年12月17日、ライト兄弟が米ノースカロライナ州で動力飛行機による有人飛行に初めて成功しました。最初の飛行は12秒、約36メートルでした。" },
+    { "title": "「ザ・シンプソンズ」放送開始（1989年）", "body": "1989年12月17日に米国で第1話が放送されました。30年以上続く、アメリカ最長寿のアニメ・シリーズとして知られています。" }
+  ]
+}
