@@ -1,0 +1,105 @@
+{
+  "date": "2026-12-18",
+  "generated_at": "2026-12-18T07:55:00+09:00",
+  "headline": "NYダウ1057ドル高、ナスダック4%高。日経平均も1732円高の5万9765円。日銀会合の結果は今日、東京は晴れで最高17℃",
+  "weather": {
+    "area": "東京・新宿区周辺",
+    "summary": "晴れ時々曇り、昼から夕方は日差しあり",
+    "high": 17,
+    "low": 5,
+    "periods": [
+      { "label": "朝", "time": "6–9時", "weather": "晴れ、のち曇り", "icon": "cloud-sun", "temp": 7, "pop": 20 },
+      { "label": "昼", "time": "12–15時", "weather": "晴れ", "icon": "sun", "temp": 15, "pop": 0 },
+      { "label": "夕方", "time": "15–18時", "weather": "晴れ", "icon": "sun", "temp": 17, "pop": 0 },
+      { "label": "夜", "time": "18–24時", "weather": "晴れ、のち曇り", "icon": "cloud-sun", "temp": 10, "pop": 20 }
+    ],
+    "advice": "傘は不要です。朝は5〜8℃と冷えますが、昼過ぎは17℃近くまで上がるので、脱ぎ着しやすい重ね着がおすすめ。夜は10℃前後まで下がります。",
+    "source": { "title": "tenki.jp 新宿区の天気", "url": "https://tenki.jp/forecast/3/16/4410/13104/" }
+  },
+  "market": {
+    "as_of": "日本株は12/17(木)終値、米国株は12/17(木)NY終値",
+    "indices": [
+      { "name": "日経平均", "value": 59765.96, "change": 1732.85, "change_pct": 2.99 },
+      { "name": "TOPIX", "value": 3815.97, "change": 67.63, "change_pct": 1.8 },
+      { "name": "S&P500", "value": 7196.6, "change": 222.52, "change_pct": 3.19 },
+      { "name": "ナスダック", "value": 24420.18, "change": 971.68, "change_pct": 4.14 },
+      { "name": "ダウ", "value": 48973.79, "change": 1057.37, "change_pct": 2.2 }
+    ],
+    "fx": [
+      { "name": "ドル円", "value": 161.52, "change": -0.66, "change_pct": -0.41 }
+    ],
+    "highlights": [
+      "NY株は主要3指数が大幅続伸。AI関連への懸念が和らぎ、エヌビディアが約12%高、半導体株指数は8%超上昇した。",
+      "日経平均は米株高を受けて3日ぶりに急反発し、高値引け。キオクシアやソフトバンクグループなどAI関連が相場を牽引した。",
+      "米10年債利回りは4.99%に上昇。米新規失業保険申請は18.1万件と予想より強く、ドル円は日銀会合を前に161円台半ばで推移した。",
+      "マイクロンは決算が予想を上回ったが、利益確定売りで時間外取引で下落した。"
+    ],
+    "today": [
+      "日銀の金融政策決定会合の結果発表（昼ごろの見込み）。0.25%の追加利上げが有力視されている",
+      "15:30頃 日銀・植田総裁の記者会見（見込み）",
+      "米国時間 先物・オプションの期日が重なる「クアドルプル・ウィッチング」で相場が荒れやすい日"
+    ],
+    "sources": [
+      { "title": "OANDA 日経平均サマリー（17日）", "url": "https://www.oanda.jp/lab-education/market_news/mn_1049440_202612171753/" },
+      { "title": "共同通信 NY株式 17日終値（OANDA）", "url": "https://www.oanda.jp/lab-education/market_news/kn_2026121802000024/" },
+      { "title": "NYマーケットダイジェスト・17日（1）", "url": "https://www.oanda.jp/lab-education/market_news/mn_1049602_202612180715/" },
+      { "title": "NYマーケットダイジェスト・17日（2）", "url": "https://www.oanda.jp/lab-education/market_news/mn_1049603_202612180716/" },
+      { "title": "Fisco NY株式（investing.com）", "url": "https://jp.investing.com/news/forex-news/article-1793725" }
+    ]
+  },
+  "news": [
+    {
+      "category": "国内社会",
+      "title": "江戸川区のマンションでゴンドラ落下、作業員3人死亡",
+      "summary": "17日午前、南小岩の29階建てマンションで外壁工事用のゴンドラが屋根部分に落下した。ワイヤが切れた可能性があり、警視庁が業務上過失致死の疑いで調べている。",
+      "url": "https://news.yahoo.co.jp/pickup/6606611",
+      "source": "毎日新聞"
+    },
+    {
+      "category": "国内社会",
+      "title": "陸自の私的訓練で死亡した3尉、「生きて帰る」とメモ",
+      "summary": "私的訓練で亡くなった3尉が「生きて帰る」とメモを残していたことや、主催したOBが時に激高する人物だったことが報じられた。",
+      "url": "https://news.yahoo.co.jp/pickup/6606626",
+      "source": "読売新聞オンライン"
+    },
+    {
+      "category": "国内経済",
+      "title": "27年度予算案、歳出が140兆円超に",
+      "summary": "防衛費や官民投資の増加で、一般会計歳出は3年連続で過去最大を更新する見通し。税収は90兆円以上、国債発行は40兆円程度に抑える計画。",
+      "url": "https://news.yahoo.co.jp/pickup/6606631",
+      "source": "共同通信・朝日新聞"
+    },
+    {
+      "category": "国内経済",
+      "title": "ローソン、自動調理ロボットを50店に拡大へ",
+      "summary": "ローソンの社長が、導入店を2028年2月までに50店へ広げる方針を示した。人手不足に対応しつつ従業員の負担を軽くする狙い。",
+      "url": "https://news.yahoo.co.jp/pickup/6606614",
+      "source": "共同通信"
+    },
+    {
+      "category": "海外",
+      "title": "ECBが0.25%利上げ、今年3回目",
+      "summary": "中東情勢の混乱でエネルギー価格が上がる中、欧州中央銀行は物価高の抑制を優先して主要政策金利を引き上げた。",
+      "url": "https://news.yahoo.co.jp/pickup/6606618",
+      "source": "毎日新聞"
+    },
+    {
+      "category": "海外",
+      "title": "EUがTikTokに約3300億円の制裁金、DSA違反で",
+      "summary": "中毒性の高いデザインへの評価と対策が不十分だとして、EU欧州委員会がデジタルサービス法に基づく過去最高額の制裁金を科した。",
+      "url": "https://news.yahoo.co.jp/pickup/6606623",
+      "source": "共同通信"
+    },
+    {
+      "category": "スタートアップ・テック",
+      "title": "Physical Intelligence、ロボット基盤モデル「π1」を発表",
+      "summary": "ロボットの行動を画像・言語と並ぶモダリティとして事前学習に組み込んだモデル。取り組める作業は約7分に延び、パートナー向けにAPIで提供される。",
+      "url": "https://thebridge.jp/2026/12/physical-intelligence-pi1",
+      "source": "THE BRIDGE"
+    }
+  ],
+  "trivia": [
+    { "title": "日本の国連加盟記念日（1956年）", "body": "1956年12月18日、国連総会が全会一致で日本の加盟を承認しました。日ソ共同宣言の発効で、ソ連の拒否権の壁が解けたことが背景です。" },
+    { "title": "国際移住者デー", "body": "2000年に国連が定めた記念日で、世界中の移住者の権利と貢献に目を向ける日です。" }
+  ]
+}
