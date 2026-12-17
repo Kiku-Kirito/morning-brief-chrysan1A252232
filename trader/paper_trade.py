@@ -822,10 +822,12 @@ def cmd_catchup(days: int = 10) -> None:
     cmd_settle がシグナルの日付で行う。その日の銘柄の日足が 1 つでも欠けていれば、そろうまで待つ。
     """
     ledger = PAPER / "ledger.csv"
-    done = set()
+    remove_late_rows()
+    done, settled_days = set(), set()
     if ledger.exists():
         old = pd.read_csv(ledger, dtype=str)
         done = set(zip(old["date"], old["code"], old["strategy"]))
+        settled_days = set(old["date"])
     limit = (pd.Timestamp.today().normalize() - pd.Timedelta(days=days)).strftime("%Y%m%d")
     found = False
     for path in sorted(PAPER.glob("signals_*.json")):
@@ -837,6 +839,9 @@ def cmd_catchup(days: int = 10) -> None:
         if not todo:
             continue
         day = pd.Timestamp(day_s)
+        if f"{day:%Y-%m-%d}" in settled_days:
+            # その日はすでに付け合わせ済み。あとから 1 件だけ足すと、枠の配分が二重になる（12/15 に 12/09 の 6525 が足された）
+            continue
         missing = []
         for x in sigs:
             try:
@@ -853,6 +858,31 @@ def cmd_catchup(days: int = 10) -> None:
         cmd_settle(day_s, partial_ok=True)
     if not found:
         print("遅れて付け合わせる日はありません")
+
+
+def remove_late_rows() -> None:
+    """付け合わせ済みの日に、あとから足された行を取り除く（ledger_removed.csv に移す）。
+
+    12/15 の catchup が、12/09（付け合わせ済み）に 6525 の寄り天売りを 1 件足した。その日の枠はすでに使われていたので、
+    二重に数えたことになる。ledger は日付の順に追記されるので、「前の行より古い日付で、しかもその日の行が前にもある」行が対象。"""
+    ledger = PAPER / "ledger.csv"
+    if not ledger.exists():
+        return
+    df = pd.read_csv(ledger, dtype=str)
+    seen, latest, bad = set(), "", []
+    for i, d in enumerate(df["date"].astype(str)):
+        if d < latest and d in seen:
+            bad.append(i)
+        seen.add(d)
+        latest = max(latest, d)
+    if not bad:
+        return
+    gone = df.iloc[bad]
+    out = PAPER / "ledger_removed.csv"
+    gone.to_csv(out, mode="a", header=not out.exists(), index=False, encoding="utf-8")
+    df.drop(df.index[bad]).to_csv(ledger, index=False, encoding="utf-8")
+    for r in gone.itertuples():
+        print(f"★ 付け合わせ済みの日にあとから足された行を除きました：{r.date} {r.code} {r.strategy} {r.pnl_yen} 円（ledger_removed.csv に保存）")
 
 
 def news_scores(date: str) -> dict:
