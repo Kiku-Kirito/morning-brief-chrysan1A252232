@@ -149,13 +149,18 @@ def short_flags(asof: pd.Timestamp, days: pd.DatetimeIndex) -> pd.DataFrame:
         return pd.DataFrame(columns=["code", "short_sum_pct", "new_short"])
     s["Code"] = s["Code"].map(_code4)  # J-Quants は 5 桁、JPX は 4 桁なので 4 桁にそろえる
     for c in ("SSName", "FundName", "DICName"):
-        s[c] = s.get(c, pd.Series("", index=s.index)).fillna("")
-    s = s.drop_duplicates(["DiscDate", "CalcDate", "Code", "SSName", "FundName", "ShrtPosToSO"])
+        # J-Quants は空欄を "-"、JPX は空白で書くので、そろえないと同じ報告が 2 回数えられる
+        s[c] = s.get(c, pd.Series("", index=s.index)).fillna("").astype(str).str.strip().replace({"-": "", "－": ""})
+    # J-Quants も JPX（free_data.py が比率にそろえる）も比率（0.0052 = 0.52%）。50% を超える行は誤りとして除く
+    # （以前は「最大が 1 以下なら比率」と自動判定していたが、10 年分に 1 を超える誤った行が 26 あり、全体が % 扱いになっていた）
+    ratio = pd.to_numeric(s["ShrtPosToSO"], errors="coerce")
+    s = s[ratio.notna() & (ratio > 0) & (ratio <= 0.5)].copy()
+    s["pct"] = pd.to_numeric(s["ShrtPosToSO"], errors="coerce") * 100
+    s["pct_key"] = s["pct"].round(4)
+    s = s.drop_duplicates(["DiscDate", "CalcDate", "Code", "SSName", "FundName", "pct_key"])
     s["disc"] = pd.to_datetime(s["DiscDate"])
     s["usable"] = [next_day(days, d) for d in s["disc"]]
     s = s[s["usable"] <= asof]
-    ratio = pd.to_numeric(s["ShrtPosToSO"], errors="coerce")
-    s["pct"] = ratio * 100 if ratio.max() <= 1 else ratio  # 比率（0.0052）でも %（0.52）でも % にそろえる
     # 空売りした人・ファンドごとに最新の報告だけを残し、0.5% 以上の分を合計する
     latest = s.sort_values(["CalcDate", "disc"]).drop_duplicates(["Code", "SSName", "FundName"], keep="last")
     total = latest[latest["pct"] >= 0.5].groupby("Code")["pct"].sum()
