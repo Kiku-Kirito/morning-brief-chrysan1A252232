@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import xlwings as xw
 
-from rss import new_book
+from rss import close_book, new_book
 
 from config import BARS, SYMBOLS
 from rss import DATA_DIR, append_csv, fetch_table
@@ -39,7 +39,7 @@ def main(tf: str = "1M") -> None:
             added = append_csv(DATA_DIR / folder / f"{code.split('.')[0]}.csv", bars)
             print(f"{code}: {len(bars)} 本取得、{added} 本を追加")
     finally:
-        book.close()
+        close_book(book)
 
 
 if __name__ == "__main__":

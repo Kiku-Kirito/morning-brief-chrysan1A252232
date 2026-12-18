@@ -78,7 +78,7 @@ def score(rows: pd.DataFrame) -> pd.DataFrame:
 
 def fetch_all(codes: list[str]) -> dict[str, pd.DataFrame]:
     import xlwings as xw
-    from rss import new_book
+    from rss import close_book, new_book
 
     from loader import RENAME
     from rss import append_csv, fetch_table
@@ -101,7 +101,7 @@ def fetch_all(codes: list[str]) -> dict[str, pd.DataFrame]:
             if i % 50 == 0:
                 print(f"{i}/{len(codes)} 銘柄取得")
     finally:
-        book.close()
+        close_book(book)
     return out
 
 

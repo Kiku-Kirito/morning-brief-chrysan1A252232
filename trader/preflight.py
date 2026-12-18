@@ -226,7 +226,7 @@ def excel_rss() -> None:
 
     try:
         import xlwings as xw
-        from rss import new_book
+        from rss import close_book, new_book
     except Exception as e:
         bad(f"xlwings を読み込めない: {e}")
         return
@@ -262,7 +262,7 @@ def excel_rss() -> None:
         bad(f"Excel に式を書けない（ライセンス切れの可能性）: {e}")
     finally:
         try:
-            book.close()
+            close_book(book)
         except Exception:
             pass
 

@@ -14,7 +14,7 @@ import datetime as dt
 
 import xlwings as xw
 
-from rss import new_book
+from rss import close_book, new_book
 
 from config import SYMBOLS
 from rss import DATA_DIR, append_csv, fetch_table
@@ -41,7 +41,7 @@ def main() -> None:
             added += append_today(book, code, DATA_DIR / "daily")
             print(f"{code}: 日足 {len(bars)} 本取得、{added} 本を追加")
     finally:
-        book.close()
+        close_book(book)
 
 
 def append_today(book, code: str, folder, n: int = 10, sheet: str | None = None) -> int:
@@ -70,7 +70,7 @@ def screen_recent() -> None:
             if i % 50 == 0:
                 print(f"{i}/{len(codes)} 銘柄")
     finally:
-        book.close()
+        close_book(book)
     print(f"選別銘柄 {len(codes)} 銘柄の直近日足を更新（{total} 本を追加）")
 
 
@@ -96,7 +96,7 @@ def screen_long() -> None:
             if i % 20 == 0:
                 print(f"{i}/{len(codes)} 銘柄")
     finally:
-        book.close()
+        close_book(book)
     print("完了。python daily_lab.py --dir screen_long で検証できます")
 
 

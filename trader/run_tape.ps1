@@ -27,4 +27,10 @@ foreach ($f in @("tape_recorder.py", "stock_profile.py", "rss.py", "loader.py", 
 }
 New-Item -ItemType Directory -Force reports | Out-Null
 python -u preflight.py tape 2>&1 | Out-File ("reports\preflight_tape_log_{0}.txt" -f (Get-Date -Format "yyyyMMdd")) -Encoding utf8
-python -u tape_recorder.py 2>&1 | Out-File ("reports\tape_{0}.txt" -f (Get-Date -Format "yyyyMMdd")) -Encoding utf8
+$log = "reports\tape_{0}.txt" -f (Get-Date -Format "yyyyMMdd")
+python -u tape_recorder.py 2>&1 | Out-File $log -Encoding utf8
+# Excel が確認の窓で固まり、見張り役が止めた（終了コード 3）ときは、1 分待ってやり直す（場が終わるまで）
+while ($LASTEXITCODE -eq 3 -and (Get-Date).TimeOfDay -lt [TimeSpan]"15:25:00") {
+    Start-Sleep -Seconds 60
+    python -u tape_recorder.py 2>&1 | Out-File $log -Encoding utf8 -Append
+}

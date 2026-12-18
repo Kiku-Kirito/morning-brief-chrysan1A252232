@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import threading
 import time
 from pathlib import Path
 
@@ -60,12 +61,152 @@ def ensure_rss(app) -> bool:
     return ok
 
 
-def new_book():
-    """RSS を使う新しいブックを開き、楽天 RSS の部品を読み込んでから返す。"""
+# RSS 関数を書いて保存した Excel ファイル。楽天の説明では「ログイン後、RSS 関数を使ったファイルを開くと自動で接続」される
+# （各種設定の「RSS 自動接続」）。空のブックに式を書くだけでは接続されず、毎回「接続」を押す必要があった（12/18）。
+CONNECT_BOOK = Path(__file__).parent / "rss_connect.xlsx"
+CONNECT_FORMULA = '=RssMarket("1306.T","前日終値")'
+
+# ---- 見張り役：Excel に確認の窓（「rtdsrv の応答がありません。再起動しますか」など）が出ると、
+# Excel への呼び出しが返ってこなくなり、処理が何時間も止まる（12/14・12/18）。一定時間進まなければ、理由を書いて終了する。
+_last_kick = time.time()
+_limit = 0.0
+_watch_started = False
+
+
+def kick() -> None:
+    """「まだ動いている」を見張り役に知らせる。長い処理の途中で呼ぶ。"""
+    global _last_kick
+    _last_kick = time.time()
+
+
+def start_watchdog(limit: float = 300) -> None:
+    global _limit, _watch_started
+    _limit = limit
+    kick()
+    if _watch_started:
+        return
+    _watch_started = True
+
+    def run() -> None:
+        while True:
+            time.sleep(5)
+            if _limit and time.time() - _last_kick > _limit:
+                print(f"★ Excel が {_limit / 60:.0f} 分以上応答しません。Excel に確認の窓"
+                      "（「リアルタイム データ サーバー … 応答がありません。再起動しますか」など）が出て止まっている可能性があります。"
+                      "窓の「はい」を押すか、Excel を閉じてください。この処理はここで終了します", flush=True)
+                os._exit(3)
+
+    threading.Thread(target=run, daemon=True).start()
+
+
+def stop_watchdog() -> None:
+    global _limit
+    _limit = 0.0
+
+
+def close_book(book) -> None:
+    """new_book() で作ったブックを閉じ、見張り役を止める（このあとの Excel を使わない処理で誤って止めないように）。
+    接続用ファイルは開いたままにして、接続を保つ。"""
+    try:
+        book.close()
+    finally:
+        stop_watchdog()
+
+
+def _find_book(name: str):
     import xlwings as xw
 
-    book = xw.Book()
-    ensure_rss(book.app)
+    for app in xw.apps:
+        for b in app.books:
+            if str(b.name).lower() == name.lower():
+                return b
+    return None
+
+
+def _make_connect_book() -> None:
+    """接続用のファイルを 1 度だけ作る（RSS 関数を 1 つ書いて保存）。"""
+    import xlwings as xw
+
+    had_excel = xw.apps.count > 0
+    app = xw.apps.active if had_excel else xw.App(visible=True, add_book=False)
+    ensure_rss(app)
+    book = app.books.add()
+    book.sheets[0].range("A1").formula = CONNECT_FORMULA
+    book.sheets[0].range("A3").value = "楽天 RSS の自動接続用ファイルです（自動記録が使います。消さないでください）"
+    app.display_alerts = False
+    book.save(str(CONNECT_BOOK))
+    book.close()
+    app.display_alerts = True
+    if not had_excel:
+        app.quit()  # プログラムから起動した Excel ではアドインが普通に読み込まれないので、いったん閉じる
+
+
+def connect_book(wait: int = 90):
+    """接続用ファイルを普通に開いて（ダブルクリックと同じ）RSS を自動接続させ、そのブックを返す。
+    すでに開いていればそれを使う。開けなければ None。"""
+    if not CONNECT_BOOK.exists():
+        _make_connect_book()
+    b = _find_book(CONNECT_BOOK.name)
+    if b is not None:
+        return b
+    os.startfile(str(CONNECT_BOOK))  # Windows の普通の開き方。動いている Excel があればそこで開く
+    deadline = time.time() + wait
+    while time.time() < deadline:
+        time.sleep(3)
+        kick()
+        try:
+            b = _find_book(CONNECT_BOOK.name)
+            if b is not None:
+                return b
+        except Exception:
+            pass
+    return None
+
+
+def is_connected(book, wait: int = 30) -> bool:
+    """接続用ファイルの RssMarket に数字が入っていれば接続中。"""
+    cell = book.sheets[0].range("A1")
+    deadline = time.time() + wait
+    while True:
+        try:
+            if cell.formula != CONNECT_FORMULA:
+                cell.formula = CONNECT_FORMULA
+            if isinstance(cell.value, (int, float)):
+                return True
+        except Exception:
+            pass
+        if time.time() >= deadline:
+            return False
+        time.sleep(2)
+        kick()
+
+
+def new_book():
+    """RSS を使う新しいブックを返す。
+
+    1) 接続用ファイルを開いて RSS を自動接続させ、その Excel（＝接続済みの Excel）に新しいブックを足す。
+    2) それができなければ従来どおり Excel に新しいブックを作り、アドインを読み込む。
+    Excel が固まったときに止まり続けないよう、見張り役も動かす（長い処理では kick() を呼ぶこと）。"""
+    import xlwings as xw
+
+    start_watchdog()
+    cb = None
+    try:
+        cb = connect_book()
+    except Exception as e:
+        print(f"接続用ファイルを開けませんでした（{e}）。従来の方法で続けます", flush=True)
+    if cb is not None:
+        book = cb.app.books.add()
+        ensure_rss(cb.app)
+        if is_connected(cb):
+            print("楽天 RSS: 接続中（自動接続）", flush=True)
+        else:
+            print("★ 楽天 RSS が「接続中」になっていません。マーケットスピード II にログインし、"
+                  "Excel の「マーケットスピード II」タブで「接続」を押してください", flush=True)
+    else:
+        book = xw.Book()
+        ensure_rss(book.app)
+    kick()
     time.sleep(2)  # 読み込んだ直後は関数がまだ使えないことがある
     return book
 
@@ -88,6 +229,7 @@ def fetch_table(book, sheet_name: str, formula_args: str, headers=HEADERS) -> pd
 
     deadline = time.time() + WAIT_SECONDS
     while time.time() < deadline:
+        kick()
         values = sheet.range("A1").expand("table").value
         rows = [r for r in values[1:] if isinstance(r, list) and _looks_like_date(r[0])]
         if len(rows) > 5:

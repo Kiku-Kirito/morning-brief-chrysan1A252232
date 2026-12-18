@@ -21,7 +21,7 @@ from collections import Counter
 
 import pandas as pd
 
-from rss import DATA_DIR
+from rss import DATA_DIR, kick
 from stock_profile import FOCUS
 
 print = functools.partial(print, flush=True)  # 途中経過がすぐ記録ファイルに出るように（12/11 は終わるまで 0 バイトだった）
@@ -209,6 +209,7 @@ def read_many(book, codes: list[str], items: list[str]) -> pd.DataFrame:
         t0 = time.time()
         while time.time() - t0 < 30:  # 値が入るまで最大 30 秒
             time.sleep(3)
+            kick()
             # 前日終値は寄りの前から必ずある値なので、これがそろったかで読み込みの完了を見る
             ci = _col(items.index("前日終値") + 2) if "前日終値" in items else "B"
             vals = sh.range(f"{ci}2:{ci}{n + 1}").value
@@ -280,7 +281,7 @@ def snapshot_opens(book, day: str, label: str) -> None:
 
 def main() -> None:
     import xlwings as xw
-    from rss import new_book
+    from rss import close_book, new_book
 
     now = dt.datetime.now().time()
     if now >= END or dt.date.today().weekday() >= 5:
@@ -297,6 +298,7 @@ def main() -> None:
         time.sleep(15)  # RSS がデータを受け取るまで待つ
         # RSS が「接続中」で、値段が届いているかを確かめる。届かなければ 1 分ごとに確かめ直し、目立つように残す
         for i in range(30):
+            kick()
             try:
                 px = read_board(board)["現在値"].map(_is_number)
             except Exception:
@@ -326,6 +328,7 @@ def main() -> None:
         eod_done = False
         while dt.datetime.now().time() < END:
             t0 = time.time()
+            kick()
             if not eod_done and dt.datetime.now().time() >= EOD_AT:
                 eod_done = True
                 try:
@@ -374,7 +377,7 @@ def main() -> None:
             every = tick_interval(dt.datetime.now().time())
             time.sleep(max(0.5, every - (time.time() - t0)))
     finally:
-        book.close()
+        close_book(book)
     print("大引け後なので記録を終了しました")
     completeness(day, overflow)
 
