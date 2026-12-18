@@ -14,6 +14,8 @@ import datetime as dt
 
 import xlwings as xw
 
+from rss import new_book
+
 from config import SYMBOLS
 from rss import DATA_DIR, append_csv, fetch_table
 
@@ -22,7 +24,7 @@ STARTS = [(dt.date.today() - dt.timedelta(days=365 * y)).strftime("%Y%m%d") for 
 
 
 def main() -> None:
-    book = xw.Book()
+    book = new_book()
     try:
         for code in SYMBOLS:
             bars = None
@@ -60,7 +62,7 @@ def screen_recent() -> None:
         print("reports/screen.csv がありません（screen_universe.py を先に実行）")
         return
     codes = pd.read_csv(SCREEN_CSV, dtype=str)["code"].str.strip().tolist()
-    book = xw.Book()
+    book = new_book()
     total = 0
     try:
         for i, code in enumerate(codes, 1):
@@ -78,7 +80,7 @@ def screen_long() -> None:
     from config import SCREEN_CSV
 
     codes = pd.read_csv(SCREEN_CSV, dtype=str)["code"].str.strip().tolist()
-    book = xw.Book()
+    book = new_book()
     try:
         for i, code in enumerate(codes, 1):
             path = DATA_DIR / "screen_long" / f"{code}.csv"

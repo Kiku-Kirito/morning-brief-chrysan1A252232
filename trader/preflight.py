@@ -226,16 +226,26 @@ def excel_rss() -> None:
 
     try:
         import xlwings as xw
+        from rss import new_book
     except Exception as e:
         bad(f"xlwings を読み込めない: {e}")
         return
     try:
-        book = xw.Book()
+        book = new_book()
     except Exception as e:
         bad(f"Excel で新しいブックが作れない（ライセンス切れ・Excel が固まっている など）: {e}"
             " → Excel の「ファイル」→「アカウント」でサインインし直してください")
         return
     try:
+        try:
+            opened = [str(book.app.api.AddIns(i).Name) for i in range(1, book.app.api.AddIns.Count + 1)
+                      if "marketspeed2" in str(book.app.api.AddIns(i).Name).lower() and book.app.api.AddIns(i).IsOpen]
+            if opened:
+                ok(f"楽天 RSS の部品が読み込まれている（{', '.join(opened)}）")
+            else:
+                bad("楽天 RSS の部品（アドイン）が Excel に読み込まれていない")
+        except Exception:
+            pass
         sh = book.sheets[0]
         sh.range("A1").formula = '=RssMarket("1306.T","前日終値")'
         v = None

@@ -280,6 +280,7 @@ def snapshot_opens(book, day: str, label: str) -> None:
 
 def main() -> None:
     import xlwings as xw
+    from rss import new_book
 
     now = dt.datetime.now().time()
     if now >= END or dt.date.today().weekday() >= 5:
@@ -289,7 +290,7 @@ def main() -> None:
         wait = (dt.datetime.combine(dt.date.today(), START) - dt.datetime.now()).total_seconds()
         print(f"{START:%H:%M} まで {wait / 60:.0f} 分待ってから記録を始めます")
         time.sleep(max(0, wait))
-    book = xw.Book()
+    book = new_book()
     day = dt.date.today().strftime("%Y%m%d")
     try:
         board, ticks = setup(book)

@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import xlwings as xw
 
+from rss import new_book
+
 from config import BARS, SYMBOLS
 from rss import DATA_DIR, append_csv, fetch_table
 
@@ -26,7 +28,7 @@ FOLDERS = {"1M": "minute", "5M": "min5", "15M": "min15"}
 
 def main(tf: str = "1M") -> None:
     folder = FOLDERS[tf]
-    book = xw.Book()  # 新しいブックを開く（既存の作業ブックには触れない）
+    book = new_book()  # 新しいブックを開く（既存の作業ブックには触れない）
     try:
         for code in SYMBOLS:
             try:

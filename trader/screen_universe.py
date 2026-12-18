@@ -78,12 +78,13 @@ def score(rows: pd.DataFrame) -> pd.DataFrame:
 
 def fetch_all(codes: list[str]) -> dict[str, pd.DataFrame]:
     import xlwings as xw
+    from rss import new_book
 
     from loader import RENAME
     from rss import append_csv, fetch_table
 
     start = (dt.date.today() - dt.timedelta(days=380)).strftime("%Y%m%d")
-    book = xw.Book()
+    book = new_book()
     out = {}
     try:
         for i, code in enumerate(codes, 1):

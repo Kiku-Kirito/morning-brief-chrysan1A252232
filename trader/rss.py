@@ -17,6 +17,59 @@ HEADERS = ["日付", "時刻", "始値", "高値", "安値", "終値", "出来�
 WAIT_SECONDS = 60  # RSS がサーバーからデータを受け取るまでの最大待ち時間
 
 
+RSS_DIR = Path(os.environ.get("LOCALAPPDATA", "")) / "MarketSpeed2" / "Bin" / "rss"
+
+
+def ensure_rss(app) -> bool:
+    """Excel に楽天 RSS の部品（アドイン）を読み込む。読み込めたら True。
+
+    プログラムから起動した Excel は、登録済みのアドインを自動では読み込まない（12/18：Installed=True でも
+    IsOpen=False のままで RssMarket が #NAME? になり、板の記録が午前中ずっと空だった）。そこで毎回、明示的に読み込む。"""
+    api = app.api
+    ok = False
+    for name in ("MarketSpeed2_RSS_64bit.xll", "MarketSpeed2_RSS_32bit.xll"):
+        f = RSS_DIR / name
+        if f.exists():
+            try:
+                if api.RegisterXLL(str(f)):
+                    ok = True
+                    break
+            except Exception:
+                continue
+    xlam = RSS_DIR / "MarketSpeed2_RSS_VBA.xlam"
+    if xlam.exists():
+        try:
+            names = {str(b.name).lower() for b in app.books}
+            if xlam.name.lower() not in names:
+                api.Workbooks.Open(str(xlam))
+        except Exception:
+            pass
+    if not ok:  # 場所が違うときは、登録済みのアドインを入れ直して読み込ませる
+        try:
+            for i in range(1, api.AddIns.Count + 1):
+                a = api.AddIns(i)
+                if "marketspeed2" in str(a.Name).lower() and a.Installed:
+                    a.Installed = False
+                    a.Installed = True
+                    ok = ok or str(a.Name).lower().endswith(".xll")
+        except Exception:
+            pass
+    if not ok:
+        print("★ 楽天 RSS の部品（アドイン）を Excel に読み込めませんでした。"
+              "Excel の「ファイル」→「オプション」→「アドイン」で MarketSpeed2_RSS にチェックが入っているか見てください", flush=True)
+    return ok
+
+
+def new_book():
+    """RSS を使う新しいブックを開き、楽天 RSS の部品を読み込んでから返す。"""
+    import xlwings as xw
+
+    book = xw.Book()
+    ensure_rss(book.app)
+    time.sleep(2)  # 読み込んだ直後は関数がまだ使えないことがある
+    return book
+
+
 def _col(n: int) -> str:
     return chr(ord("A") + n - 1)
 
