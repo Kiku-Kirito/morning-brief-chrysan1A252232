@@ -21,12 +21,33 @@ WAIT_SECONDS = 60  # RSS がサーバーからデータを受け取るまでの�
 RSS_DIR = Path(os.environ.get("LOCALAPPDATA", "")) / "MarketSpeed2" / "Bin" / "rss"
 
 
+def rss_loaded(app) -> bool:
+    """この Excel に楽天 RSS の部品がもう読み込まれているか。"""
+    api = app.api
+    try:
+        funcs = api.RegisteredFunctions
+        if funcs and any("marketspeed2" in str(row[0]).lower() for row in funcs):
+            return True
+    except Exception:
+        pass
+    try:
+        for i in range(1, api.AddIns.Count + 1):
+            a = api.AddIns(i)
+            if "marketspeed2" in str(a.Name).lower() and str(a.Name).lower().endswith(".xll") and a.IsOpen:
+                return True
+    except Exception:
+        pass
+    return False
+
+
 def ensure_rss(app) -> bool:
     """Excel に楽天 RSS の部品（アドイン）を読み込む。読み込めたら True。
 
     プログラムから起動した Excel は、登録済みのアドインを自動では読み込まない（12/18：Installed=True でも
     IsOpen=False のままで RssMarket が #NAME? になり、板の記録が午前中ずっと空だった）。そこで毎回、明示的に読み込む。"""
     api = app.api
+    if rss_loaded(app):  # すでに読み込み済みなら何もしない（読み込み直すと接続が二重になり、
+        return True       # 「rtdsrv の応答がありません」の窓が出て RssChart が返らなくなる：12/18 夜に 3 回）
     ok = False
     for name in ("MarketSpeed2_RSS_64bit.xll", "MarketSpeed2_RSS_32bit.xll"):
         f = RSS_DIR / name
