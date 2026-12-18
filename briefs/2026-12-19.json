@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-19",
+  "generated_at": "2026-12-19T07:50:00+09:00",
+  "headline": "日銀が1.5%へ利上げ、日経平均は6万円台を回復。東京は曇りで最高13℃、20〜21日は積雪の恐れ",
+  "weather": {
+    "area": "東京・新宿区周辺",
+    "summary": "一日中くもり。降水確率は午前・午後とも40%",
+    "high": 13,
+    "low": 9,
+    "periods": [
+      { "label": "朝", "time": "6–9時", "weather": "くもり", "icon": "cloud", "temp": 10, "pop": 40 },
+      { "label": "昼", "time": "12–15時", "weather": "くもり", "icon": "cloud", "temp": 13, "pop": 40 },
+      { "label": "夕方", "time": "15–18時", "weather": "くもり", "icon": "cloud", "temp": 11, "pop": null },
+      { "label": "夜", "time": "18–24時", "weather": "くもり", "icon": "cloud", "temp": 10, "pop": null }
+    ],
+    "advice": "予報上の降水量は0ミリですが、降水確率は40%なので折りたたみ傘があると安心です。昨日より5℃ほど低い一日。明日20日から21日は関東で雪の予報が出ているので、今日のうちに防寒や移動の準備を。",
+    "source": { "title": "ウェザーニュース 東京駅周辺の天気", "url": "https://weathernews.jp/onebox/tenki/spot/station/03/5251178/" }
+  },
+  "market": {
+    "as_of": "日本株は12/18(金)終値、米国株は12/18(金)NY終値",
+    "indices": [
+      { "name": "日経平均", "value": 60482.35, "change": 716.39, "change_pct": 1.2 },
+      { "name": "TOPIX", "value": 3844.38, "change": 28.41, "change_pct": 0.74 },
+      { "name": "S&P500", "value": null, "change": null, "change_pct": null },
+      { "name": "ナスダック", "value": 24888.18, "change": 468.0, "change_pct": 1.92 },
+      { "name": "ダウ", "value": 49574.63, "change": 600.84, "change_pct": 1.23 }
+    ],
+    "fx": [
+      { "name": "ドル円", "value": null, "change": null, "change_pct": null }
+    ],
+    "highlights": [
+      "日銀は政策金利を0.25%上げて1.5%程度にすると決定。市場は織り込み済みで、日経平均は8営業日ぶりに6万円台を回復した。",
+      "NY株は3日続伸。米消費者心理の改善を示す指標や、下落で割安感のあった銘柄への買いで、ダウは600ドル超上昇した。",
+      "マイクロンが時間外で大幅安となり、日経平均は後場に6万900円台を付けた後に上げ幅を縮めた。",
+      "（S&P500とドル円は当日の終値を確認できなかったため空欄）"
+    ],
+    "today": [
+      "土曜のため日本株・米国株ともに休場",
+      "20〜21日は南岸低気圧の影響で東京23区でも積雪の可能性。週明けの通勤・通学への影響に注意",
+      "次の日銀会合は2027年1月21〜22日"
+    ],
+    "sources": [
+      { "title": "OANDA 日経平均サマリー（18日）", "url": "https://www.oanda.jp/lab-education/market_news/mn_1049722_202612181753/" },
+      { "title": "時事通信 NY株式 18日終値", "url": "https://www.jiji.com/jc/article?k=2026121900209&g=int&m=rss" },
+      { "title": "日本経済新聞 NYダウ3日続伸", "url": "https://www.nikkei.com/article/DGXZQOFL190120Z11C26A2000000/" },
+      { "title": "OANDA 12月日銀会合の結果", "url": "https://www.oanda.jp/lab-education/market_news/boj-dec-2026-review/" }
+    ]
+  },
+  "news": [
+    {
+      "category": "国内社会",
+      "title": "北海道根室中部で震度5強",
+      "summary": "18日午後9時55分ごろ、北海道で最大震度5強の地震が発生した。津波の心配はないと伝えられている。",
+      "url": "https://news.yahoo.co.jp/pickup/6606742",
+      "source": "TBS NEWS DIG"
+    },
+    {
+      "category": "国内社会",
+      "title": "「北海道・三陸沖後発地震注意情報」を発表",
+      "summary": "気象庁が発表。大きな地震が続く確率は低いものの、通常より可能性が高まっているとして、日頃の備えの見直しを呼びかけている。",
+      "url": "https://news.yahoo.co.jp/pickup/6606751",
+      "source": "tenki.jp"
+    },
+    {
+      "category": "国内社会",
+      "title": "20〜21日、東京23区でも積雪の恐れ",
+      "summary": "南岸低気圧と寒気の影響で関東甲信は山沿いを中心に大雪となり、平地や東京23区でも積もる可能性がある。交通への影響に注意が必要。",
+      "url": "https://news.yahoo.co.jp/pickup/6606737",
+      "source": "tenki.jp"
+    },
+    {
+      "category": "国内経済",
+      "title": "日銀の利上げ受け、銀行が預金金利を相次ぎ引き上げ",
+      "summary": "18日の政策金利引き上げを受け、複数の銀行が預金金利の引き上げを発表した。3メガ銀は34年ぶりの高水準になるという。",
+      "url": "https://news.yahoo.co.jp/pickup/6606729",
+      "source": "朝日新聞（Yahoo!ニュース）"
+    },
+    {
+      "category": "国内経済",
+      "title": "カバヤ食品に不正アクセス、全商品の出荷を停止",
+      "summary": "岡山市の菓子メーカーが18日、サーバーへの不正アクセスを公表。基幹システムを止め、個人情報の流出の有無を調べている。",
+      "url": "https://news.yahoo.co.jp/pickup/6606749",
+      "source": "共同通信"
+    },
+    {
+      "category": "海外",
+      "title": "中国、日本の新安保3文書をけん制",
+      "summary": "日本政府が新たな安全保障関連3文書を閣議決定したことに、中国外務省が各国は日本の今後の動きを注視していると述べた。",
+      "url": "https://news.yahoo.co.jp/pickup/6606739",
+      "source": "TBS NEWS DIG"
+    },
+    {
+      "category": "スタートアップ・テック",
+      "title": "米Ellipsis Health、シリーズBで7,000万ドルを調達",
+      "summary": "患者に電話やテキストで連絡し、受診や検査の抜けを埋めるAI「Sage」を開発。CVS Health VenturesとSalesforceが主導した。",
+      "url": "https://thebridge.jp/2026/12/ellipsis-health-series-b",
+      "source": "THE BRIDGE"
+    }
+  ],
+  "trivia": [
+    { "title": "『クリスマス・キャロル』の出版（1843年）", "body": "1843年12月19日、ディケンズの『クリスマス・キャロル』が出版されました。守銭奴スクルージの物語は、刊行から数日で初版が売り切れたといわれます。" },
+    { "title": "アポロ17号の帰還（1972年）", "body": "1972年12月19日、アポロ17号の司令船が太平洋に着水しました。人類が月面に降り立ったアポロ計画の、最後の有人月着陸ミッションでした。" }
+  ]
+}
