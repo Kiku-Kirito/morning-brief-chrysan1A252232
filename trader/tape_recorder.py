@@ -21,7 +21,7 @@ from collections import Counter
 
 import pandas as pd
 
-from rss import DATA_DIR, kick
+from rss import DATA_DIR, kick, reconnect
 from stock_profile import FOCUS
 
 print = functools.partial(print, flush=True)  # 途中経過がすぐ記録ファイルに出るように（12/11 は終わるまで 0 バイトだった）
@@ -307,6 +307,8 @@ def main() -> None:
                 print(f"{dt.datetime.now():%H:%M:%S} RSS から値段が届いています。記録を始めます")
                 break
             print(f"★ {dt.datetime.now():%H:%M:%S} RSS から値段が届いていません。マーケットスピード II のログインと RSS の「接続中」を確かめてください")
+            if i % 5 == 4 and reconnect():  # 遅れてログインした場合に備え、5 分ごとに接続用ファイルを開き直す
+                print(f"{dt.datetime.now():%H:%M:%S} 接続用ファイルを開き直して、RSS につながりました")
             time.sleep(60)
         last_tick = {}  # 銘柄ごとに、前回までに記録した一番新しい約定時刻
         overflow = {code: 0 for code in ticks}
@@ -314,10 +316,21 @@ def main() -> None:
         added = Counter()
         n_board, last_status = 0, time.time()
 
+        last_px = [time.time()]  # 最後に値段が届いた時刻
+        last_retry = [time.time()]
+
         def save_board() -> None:
             nonlocal n_board
             try:
                 b = read_board(board)
+                if any(b[c].map(_is_number).any() for c in ("現在値", "最良売気配値1", "最良買気配値1")):
+                    last_px[0] = time.time()
+                elif time.time() - last_px[0] > 300 and time.time() - last_retry[0] > 300:
+                    # 5 分以上値段が来ない（ログインが遅れた・接続が切れた）→ 接続用ファイルを開き直す
+                    last_retry[0] = time.time()
+                    ok_ = reconnect()
+                    print(f"{dt.datetime.now():%H:%M:%S} 値段が届かないので接続を試しました："
+                          + ("つながりました" if ok_ else "★まだつながりません（ログインと「接続」を確かめてください）"))
                 for code, g in b.groupby("コード"):
                     append(DATA_DIR / "board" / str(code) / f"{day}.csv", g)
                 n_board += 1

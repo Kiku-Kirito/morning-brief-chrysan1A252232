@@ -184,6 +184,23 @@ def connect_book(wait: int = 90):
     return None
 
 
+def reconnect() -> bool:
+    """接続用ファイルを閉じて開き直す。自動接続は「ログイン後にファイルを開いたとき」に働くため、
+    ログインが記録の開始（8:50）より遅い日は、開き直さないとつながらない。つながれば True。"""
+    try:
+        b = _find_book(CONNECT_BOOK.name)
+        if b is not None:
+            app = b.app
+            app.display_alerts = False
+            b.close()
+            app.display_alerts = True
+        nb = connect_book()
+        return nb is not None and is_connected(nb, wait=20)
+    except Exception as e:
+        print(f"接続用ファイルの開き直しに失敗: {e}", flush=True)
+        return False
+
+
 def is_connected(book, wait: int = 30) -> bool:
     """接続用ファイルの RssMarket に数字が入っていれば接続中。"""
     cell = book.sheets[0].range("A1")
