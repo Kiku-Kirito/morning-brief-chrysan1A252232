@@ -793,6 +793,9 @@ def cmd_settle(date: str | None = None, partial_ok: bool = False) -> None:
         r["news_score"] = sc if sc is not None else 0
         r["news_align"] = "なし" if not sc else ("順" if sc * r["side"] > 0 else "逆")
     for r in rows:
+        if r.get("strategy") == "exhaust":
+            r.update(us_tag(r["date"]))
+    for r in rows:
         r["shadow"] = bool(r.get("shadow", False))
     for r in [r for r in rows if not r["shadow"]]:
         extra = f"、{r.get('shares', 100)}株で1回の最大損失は資金の {r['risk_pct']}%" if r.get("risk_pct") else ""
@@ -903,6 +906,24 @@ def news_scores(date: str) -> dict:
     return {x.get("sector"): x.get("score", 0) for x in news.get("sectors", [])}
 
 
+_NASDAQ = None
+
+
+def us_tag(date) -> dict:
+    """前夜の米国（NASDAQ）の騰落の印。寄り天売りは 10 年で「米国が下げた朝」が PF 約 1.0、上げた朝が 1.2〜1.3
+    （12/21 の検証。決まりは変えず、印を付けてペーパーで差を確かめる。Rihito さん承認 12/21）。寄りの前に分かる値だけ。"""
+    global _NASDAQ
+    try:
+        if _NASDAQ is None:
+            _NASDAQ = load_us("NASDAQ")
+        v = float(align_overnight(pd.DatetimeIndex([pd.Timestamp(date)]), _NASDAQ).iloc[0])
+    except Exception:
+        return {}
+    if not np.isfinite(v):
+        return {}
+    return {"us_nasdaq": round(v * 100, 2), "us_tag": "米国下げ" if v <= 0 else "米国上げ"}
+
+
 def cmd_summary() -> None:
     ledger = PAPER / "ledger.csv"
     if not ledger.exists():
@@ -945,6 +966,25 @@ def cmd_summary() -> None:
             print("\n■ 寄り天売り：前からの銘柄（old）と 12/15 に広げた銘柄（new）")
             print(pd.DataFrame({"回数": g.size(), "勝率%": g.apply(lambda x: (x > 0).mean() * 100).round(1),
                                 "平均%": g.mean().round(3)}).to_string())
+    ex = df[df["strategy"] == "exhaust"].copy()
+    if len(ex):
+        tags = ex["us_tag"] if "us_tag" in ex.columns else pd.Series(index=ex.index, dtype=object)
+        miss = tags.isna()
+        if miss.any():  # 印を付ける前の記録にも、日付から後付けする（寄り前に分かる値なので後付けでも同じ）
+            tags = tags.copy()
+            tags[miss] = [us_tag(d).get("us_tag") for d in ex.loc[miss, "date"]]
+        ex["us_tag"] = tags
+        ex = ex[ex["us_tag"].notna() & ~ex.get("shadow", pd.Series(False, index=ex.index)).astype(str).eq("True")]
+        if len(ex):
+            keys = ["us_tag"] + (["universe"] if "universe" in ex.columns else [])
+            if "universe" in ex.columns:
+                ex["universe"] = ex["universe"].fillna("old")
+            g = ex.groupby(keys)["pnl_pct"]
+            pfs = g.apply(lambda x: x[x > 0].sum() / max(1e-9, -x[x <= 0].sum())).round(2)
+            pfs = pfs.where(pfs < 1e6)  # 負けなしは空欄
+            print("\n■ 寄り天売り：前夜の米国（NASDAQ）が下げた朝／上げた朝（10 年では下げ PF 約 1.0、上げ 1.2〜1.3。差が続くかを見る）")
+            print(pd.DataFrame({"回数": g.size(), "勝率%": g.apply(lambda x: (x > 0).mean() * 100).round(1),
+                                "平均%": g.mean().round(3), "PF": pfs}).to_string())
     if "news_align" in df.columns and df["news_align"].notna().any():
         g = df.groupby("news_align")["pnl_pct"]
         t = pd.DataFrame({"回数": g.size(), "勝率%": g.apply(lambda x: (x > 0).mean() * 100).round(1), "平均%": g.mean().round(3)})
