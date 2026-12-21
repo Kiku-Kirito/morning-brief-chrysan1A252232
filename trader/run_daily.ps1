@@ -58,7 +58,12 @@ if (-not (Test-Path "reports\screen.csv")) {
 $excelOk = $false
 try {
     $p = Start-Process python -ArgumentList "preflight.py excel" -NoNewWindow -PassThru -RedirectStandardOutput "reports\excel_check.txt"
-    if ($p.WaitForExit(120000)) { $excelOk = ($p.ExitCode -eq 0) } else { $p.Kill(); "Excel の確認が 2 分で終わらず止めました" | Out-File "reports\excel_check.txt" -Append -Encoding utf8 }
+    $null = $p.Handle  # PowerShell 5.1 では、これを読まないと終了コードが空のまま（12/21 に Excel が正常でも手順を飛ばした）
+    if ($p.WaitForExit(120000)) {
+        $p.WaitForExit(); $p.Refresh()
+        if ($null -ne $p.ExitCode) { $excelOk = ($p.ExitCode -eq 0) }
+        else { $excelOk = -not (Select-String -Path "reports\excel_check.txt" -Pattern "★" -Quiet) }
+    } else { $p.Kill(); "Excel の確認が 2 分で終わらず止めました" | Out-File "reports\excel_check.txt" -Append -Encoding utf8 }
 } catch { }
 $rssSteps = @("collect_daily_bars.py", "collect_minute_bars.py")
 if (-not $excelOk) {
