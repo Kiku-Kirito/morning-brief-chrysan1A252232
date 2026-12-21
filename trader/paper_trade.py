@@ -882,16 +882,38 @@ def remove_late_rows() -> None:
     if not ledger.exists():
         return
     df = pd.read_csv(ledger, dtype=str)
-    seen, latest, bad = set(), "", []
-    for i, d in enumerate(df["date"].astype(str)):
-        if d < latest and d in seen:
+    out = PAPER / "ledger_removed.csv"
+
+    def key(r) -> tuple:
+        return (str(r.get("date")), str(r.get("code")), str(r.get("strategy")))
+
+    def real(r) -> bool:  # 本番扱いで建てた取引（損益に入る）
+        return str(r.get("entered")) == "True" and str(r.get("shadow")) != "True"
+
+    # 12/21 見直し：以前は「済んだ日にあとから来た行」を全部外していた（12/17 に 12/10 の見送り行 214 件なども外れた）。
+    # 外すのは、同じ日・銘柄・手法の行がすでにある重複か、済んだ日にあとから足された本番扱いの取引（枠の二重使い）だけにする。
+    # 以前に外した行のうち、そのどちらでもないもの（損益に入らない見送り・影の行）は戻す。
+    if out.exists():
+        rem = pd.read_csv(out, dtype=str)
+        have = {key(r) for r in df.to_dict("records")}
+        back = [r for r in rem.to_dict("records") if not real(r) and key(r) not in have and not have.add(key(r))]
+        if back:
+            df = pd.concat([df, pd.DataFrame(back)], ignore_index=True)
+            keep = rem[~rem.apply(lambda r: any(key(r) == key(b) and not real(r) for b in back), axis=1)]
+            keep.to_csv(out, index=False, encoding="utf-8")
+            df.to_csv(ledger, index=False, encoding="utf-8")
+            print(f"以前に外した行のうち、重複ではない見送り・影の行 {len(back)} 件を記録に戻しました（損益には入りません）")
+    seen, keys, latest, bad = set(), set(), "", []
+    for i, r in enumerate(df.to_dict("records")):
+        d = str(r["date"])
+        if d < latest and d in seen and (key(r) in keys or real(r)):
             bad.append(i)
         seen.add(d)
+        keys.add(key(r))
         latest = max(latest, d)
     if not bad:
         return
     gone = df.iloc[bad]
-    out = PAPER / "ledger_removed.csv"
     gone.to_csv(out, mode="a", header=not out.exists(), index=False, encoding="utf-8")
     df.drop(df.index[bad]).to_csv(ledger, index=False, encoding="utf-8")
     for r in gone.itertuples():
