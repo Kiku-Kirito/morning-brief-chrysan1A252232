@@ -25,7 +25,7 @@ if ($Register) {
 
 $base = "https://raw.githubusercontent.com/Kiku-Kirito/morning-brief-chrysan1A252232/claude/project-thread-2jm203/trader"
 $files = @("rss.py", "loader.py", "config.py", "collect_daily_bars.py", "collect_minute_bars.py",
-           "analyze_habits.py", "backtest.py", "screen_universe.py", "fetch_us_data.py", "intraday_lab.py", "market_regime.py", "daily_lab.py", "stock_profile.py", "sanity_check.py", "tape_recorder.py", "run_tape.ps1", "jquants_fetch.py", "stock_lab.py", "ideas_lab.py", "avoid_list.py", "preflight.py", "portfolio_lab.py", "free_data.py", "uptrend_lab.py", "index_bucket.py", "late_entry_lab.py", "wake_alert_lab.py",
+           "analyze_habits.py", "backtest.py", "screen_universe.py", "fetch_us_data.py", "intraday_lab.py", "market_regime.py", "daily_lab.py", "stock_profile.py", "sanity_check.py", "tape_recorder.py", "run_tape.ps1", "jquants_fetch.py", "stock_lab.py", "ideas_lab.py", "avoid_list.py", "preflight.py", "portfolio_lab.py", "free_data.py", "uptrend_lab.py", "index_bucket.py", "late_entry_lab.py", "wake_alert_lab.py", "exhaust_filter_lab.py",
            "daily_strategies.py", "disclosure_scorer.py", "paper_trade.py", "run_daily.ps1", "run_morning.ps1")
 if (-not $NoUpdate -and -not $SelfUpdated) {
     # まずこのスクリプト自身を最新にして、最新版で最初からやり直す（新しいファイルや手順もその日から反映される）
@@ -94,6 +94,7 @@ $steps = @(
     @("指数を持つ枠（1306 を持ち続けたら、ペーパー）", "index_bucket.py"),
     @("朝起きていなくても回せるか（10:00・12:30 に入る／前の晩に予約、1 分足 2 年。結果が出たら外す）", "late_entry_lab.py"),
     @("全体が売られる日を朝 7 時までに当てられるか（起こす知らせ、10 年。結果が出たら外す）", "wake_alert_lab.py"),
+    @("寄り天売りが踏まれる日を避けられるか（米国・TOPIX・寄りの地合い／確かめてから売る、10 年＋1 分足。結果が出たら外す）", "exhaust_filter_lab.py"),
     @("J-Quants の銘柄ごとの日足を作り直す", "jquants_fetch.py build"),
     @("無料データ（決算予定・大口の空売り。J-Quants をやめたあと用）", "free_data.py all"),
     @("買わない銘柄リスト（スイング枠、次の営業日用）", "avoid_list.py")
