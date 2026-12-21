@@ -1,0 +1,179 @@
+{
+  "date": "2026-12-22",
+  "generated_at": "2026-12-22T07:45:00+09:00",
+  "headline": "日経平均は6万1438円で3日続伸、東京は晴れ時々曇り最高11℃。27年度予算案は150兆円超で調整",
+  "weather": {
+    "area": "東京・新宿区周辺",
+    "summary": "晴れ時々曇り、朝は0℃台まで冷え込む",
+    "high": 11,
+    "low": 0,
+    "periods": [
+      {
+        "label": "朝",
+        "time": "6–9時",
+        "weather": "曇りのち晴れ",
+        "icon": "cloud-sun",
+        "temp": 3,
+        "pop": 30
+      },
+      {
+        "label": "昼",
+        "time": "12–15時",
+        "weather": "晴れ",
+        "icon": "sun",
+        "temp": 9,
+        "pop": 0
+      },
+      {
+        "label": "夕方",
+        "time": "15–18時",
+        "weather": "晴れ",
+        "icon": "sun",
+        "temp": 11,
+        "pop": 0
+      },
+      {
+        "label": "夜",
+        "time": "18–24時",
+        "weather": "晴れ",
+        "icon": "sun",
+        "temp": 6,
+        "pop": 10
+      }
+    ],
+    "advice": "傘は基本不要。朝は0℃前後で路面凍結に注意、コートと手袋を。日中は11℃まで上がるので脱ぎ着しやすい重ね着が便利。",
+    "source": {
+      "title": "tenki.jp 新宿区の天気",
+      "url": "https://tenki.jp/forecast/3/16/4410/13104/"
+    }
+  },
+  "market": {
+    "as_of": "日本株12/21(月)終値、米国株12/21(月)NY終値",
+    "indices": [
+      {
+        "name": "日経平均",
+        "value": 61438.76,
+        "change": 956.41,
+        "change_pct": 1.58
+      },
+      {
+        "name": "TOPIX",
+        "value": 3909.69,
+        "change": 65.31,
+        "change_pct": 1.7
+      },
+      {
+        "name": "S&P500",
+        "value": null,
+        "change": null,
+        "change_pct": null
+      },
+      {
+        "name": "ナスダック",
+        "value": 25017.28,
+        "change": 129.11,
+        "change_pct": 0.51
+      },
+      {
+        "name": "ダウ",
+        "value": 49799.83,
+        "change": 225.2,
+        "change_pct": 0.45
+      }
+    ],
+    "fx": [
+      {
+        "name": "ドル円",
+        "value": 161.63,
+        "change": -0.15,
+        "change_pct": -0.09
+      }
+    ],
+    "highlights": [
+      "日経平均は円安や前週末の米株高を受けて3日続伸し、一時1100円超上昇。ソフトバンクGとアドバンテストで約384円押し上げた。",
+      "NYダウ・ナスダックとも4日続伸。先週発表のAIモデルが好感され、アルファベットやマイクロソフトなど大型ハイテク株が買われた。",
+      "米10年債利回りは5.01%に上昇し、金は一時3,629ドルと2日以来の安値。S&P500の終値は確認できた出典がなく空欄。"
+    ],
+    "today": [
+      "日本株・為替は通常取引。米国はクリスマス休暇前で参加者が減りやすい",
+      "23日（水）に米11月PCE物価指数の発表予定",
+      "政府は27年度予算案（一般会計150兆円超）の閣議決定を週内にも目指す",
+      "冬至（ゆず湯・かぼちゃの日）"
+    ],
+    "sources": [
+      {
+        "title": "日本経済新聞 日経平均大引け",
+        "url": "https://www.nikkei.com/article/DGXZQOFL214PJ0R21C26A2000000/"
+      },
+      {
+        "title": "OANDA NYマーケットダイジェスト（21日）",
+        "url": "https://www.oanda.jp/lab-education/market_news/mn_1050064_202612220720/"
+      },
+      {
+        "title": "時事通信 NY株 21日終値",
+        "url": "https://www.jiji.com/jc/article?k=2026122200186&g=int&m=rss"
+      }
+    ]
+  },
+  "news": [
+    {
+      "category": "国内経済",
+      "title": "27年度予算案、一般会計150兆円超で調整　過去最大",
+      "summary": "政府は27年度予算案の歳出総額を過去最大の150兆円超とする方向で調整。概算要求の約143兆円を上回り、週内の閣議決定を目指す。",
+      "url": "https://news.yahoo.co.jp/pickup/6607118",
+      "source": "毎日新聞"
+    },
+    {
+      "category": "国内社会",
+      "title": "勤務間インターバル、企業に導入措置を義務付ける案",
+      "summary": "厚労省が労政審分科会に案を提示。現状は努力義務で導入企業は9.3％にとどまり、義務化で普及を促す狙い。",
+      "url": "https://news.yahoo.co.jp/pickup/6607122",
+      "source": "共同通信"
+    },
+    {
+      "category": "国内社会",
+      "title": "内廷費と皇族費、30年ぶり増額へ",
+      "summary": "21日の皇室経済会議で決定。物価や公務員給与の上昇を踏まえた引き上げ。",
+      "url": "https://news.yahoo.co.jp/pickup/6607114",
+      "source": "日テレNEWS NNN"
+    },
+    {
+      "category": "海外",
+      "title": "仏外相がガザに入る　開戦後、外国の外相として初",
+      "summary": "フランスのバロ外相がイスラエル訪問中にガザ南部の検問所から一部地域に入った。ガザへの制限解除を求めている。",
+      "url": "https://news.yahoo.co.jp/pickup/6607117",
+      "source": "共同通信"
+    },
+    {
+      "category": "海外",
+      "title": "ウクライナ、東部で100平方キロ奪還",
+      "summary": "ウクライナ軍高官が「ビバルディ作戦」の最終段階でドネツク・ルガンスク両州の100平方キロを奪還したと明らかにした。",
+      "url": "https://news.yahoo.co.jp/pickup/6607106",
+      "source": "ロイター"
+    },
+    {
+      "category": "スタートアップ・テック",
+      "title": "Anthropic「Claude Opus 5.6」発表、コーディング試験で競合超え",
+      "summary": "自律プログラミング試験で57.6%を記録し、前世代の47.3%から向上。同時にSonnet 5.6も発表され、3D作成のベータ機能も追加された。",
+      "url": "https://news.yahoo.co.jp/articles/7479f6e724e4862fcf175222137c583f61d4a9c9",
+      "source": "CNET Japan"
+    },
+    {
+      "category": "スタートアップ・テック",
+      "title": "Meta、AIエージェント「Muse」の会話情報を広告に活用へ",
+      "summary": "利用者の興味情報をInstagramやFacebookと共有する新機能を追加し、早ければ2027年3月末から広告に使う計画。日本での提供時期は未定。",
+      "url": "https://news.yahoo.co.jp/pickup/6607069",
+      "source": "ITmedia NEWS"
+    }
+  ],
+  "trivia": [
+    {
+      "title": "冬至",
+      "body": "1年で昼が最も短くなる日。ゆず湯に入り、かぼちゃを食べて無病息災を願う風習がある。"
+    },
+    {
+      "title": "労働組合法の公布記念日（1945年）",
+      "body": "団結権・団体交渉権・団体行動権を保障する労働三法のひとつ。戦後の労働改革の出発点になった。"
+    }
+  ]
+}
