@@ -626,16 +626,25 @@ def allocate(cands: list[dict]) -> list[dict]:
     # 12/11 Rihito「10 枠でも記録して、良ければ切り替え」: 10 枠・同じ業種 3 まで・配分は倍、1 回の損切りは資金の 1%
     # （1 日に失いうる上限は 5 枠×2% と同じ 10%）
     chosen_10 = choose(cands, "B", max_pos=10, per_sector_max=3, quota={k: v * 2 for k, v in QUOTA.items()})
+    # 12/21 Rihito 了承：寄り天売りを絞らず候補を最大 5 つまで少しずつ（10 年で 1 つだけより安定）。資金 150 万円の想定、
+    # 寄り天 5・急落 2・窓下げ 2、同じ業種 3 まで。1 回の損切りは 150 万円の 1%、1 銘柄の金額は 30 万円まで
+    chosen_x5 = choose(cands, "B", max_pos=9, per_sector_max=3, quota={"panic": 2, "gapdown": 2, "exhaust": 5})
     out = []
     for r in cands:
         in_b, in_a, in_10 = (any(r is c for c in ch) for ch in (chosen_b, chosen_a, chosen_10))
+        in_x5 = any(r is c for c in chosen_x5)
         row = r if in_b else {**r, "shadow": True, "note": "枠の上限（手法ごとの配分）で見送り"}
         extra = {}
         if in_10 and r.get("open"):
             sh10 = int(min(CAPITAL * RISK_10 / (float(r["open"]) * r["stop_pct"]), MAX_NOTIONAL / float(r["open"])) // 100) * 100
             extra = {"shares_10": sh10, "pnl_yen_10": int(round(sh10 * float(r["open"]) * float(r["pnl_pct"]) / 100))}
-        out.append({**row, "slot_A": in_a, "slot_B": in_b, "slot_10": in_10 and bool(extra.get("shares_10")), **extra})
-    for name, ch in (("B 配分", chosen_b), ("A 先着", chosen_a), ("10 枠", chosen_10)):
+        if in_x5 and r.get("open"):
+            px = float(r["open"])
+            shx = int(min(CAPITAL_X5 * RISK_X5 / (px * r["stop_pct"]), NOTIONAL_X5 / px) // 100) * 100
+            extra.update({"shares_x5": shx, "pnl_yen_x5": int(round(shx * px * float(r["pnl_pct"]) / 100))})
+        out.append({**row, "slot_A": in_a, "slot_B": in_b, "slot_10": in_10 and bool(extra.get("shares_10")),
+                    "slot_x5": in_x5 and bool(extra.get("shares_x5")), **extra})
+    for name, ch in (("B 配分", chosen_b), ("A 先着", chosen_a), ("10 枠", chosen_10), ("寄り天 5 分け", chosen_x5)):
         n_by = {k: sum(1 for c in ch if c["strategy"] == k) for k in QUOTA_ORDER}
         print(f"（{name}：寄りで成立 {len(cands)} 件 → 枠 {len(ch)} 件：" + "、".join(f"{k} {v}" for k, v in n_by.items()) + "）")
     return out
@@ -645,6 +654,7 @@ def allocate(cands: list[dict]) -> list[dict]:
 # 寄りで条件を満たした銘柄が少ない日は前半・後半とも負け：窓下げ 30 以下 PF 0.64〜0.89、31 以上 1.49〜1.76。
 # 急落の反発 10 以下 0.65〜1.01、11 以上 1.20〜2.05）。数えるのは売買代金 5 億円以上の約 800〜1,000 銘柄
 RISK_10 = 0.01  # 10 枠の型の 1 回あたりのリスク
+CAPITAL_X5, RISK_X5, NOTIONAL_X5 = 1_500_000, 0.01, 300_000  # 寄り天 5 分けの型（12/21〜）
 GAPDOWN_MIN_BREADTH = 31
 PANIC_MIN_BREADTH = 11
 
@@ -951,7 +961,8 @@ def cmd_summary() -> None:
         e = allrows[allrows["entered"] == True]  # noqa: E712
         print("\n■ 枠の分け方の比較（12/12 以降。A 先着・B 配分。同じ取引の候補から、どちらの枠に入ったか）")
         for col, name, yen in (("slot_A", "A 先着", "pnl_yen"), ("slot_B", "B 配分（本線）", "pnl_yen"),
-                               ("slot_10", "10 枠（1 回 1%）", "pnl_yen_10")):
+                               ("slot_10", "10 枠（1 回 1%）", "pnl_yen_10"),
+                               ("slot_x5", "寄り天 5 分け（150 万円想定、12/21〜）", "pnl_yen_x5")):
             if col not in e.columns:
                 continue
             t = e[e[col].astype(str) == "True"]
