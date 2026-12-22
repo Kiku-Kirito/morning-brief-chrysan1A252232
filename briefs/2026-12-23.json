@@ -1,0 +1,182 @@
+{
+  "date": "2026-12-23",
+  "generated_at": "2026-12-23T07:45:00+09:00",
+  "headline": "今日は天皇誕生日で東証休場、東京は晴れのち曇り夜に雨。NVIDIA格下げで米ハイテク株は下落",
+  "weather": {
+    "area": "東京・新宿区周辺",
+    "summary": "晴れ、昼過ぎから曇り、夜遅く雨",
+    "high": null,
+    "low": null,
+    "periods": [
+      {
+        "label": "朝",
+        "time": "6–9時",
+        "weather": "晴れ",
+        "icon": "sun",
+        "temp": null,
+        "pop": 0
+      },
+      {
+        "label": "昼",
+        "time": "12–15時",
+        "weather": "晴れのち曇り",
+        "icon": "cloud-sun",
+        "temp": null,
+        "pop": 0
+      },
+      {
+        "label": "夕方",
+        "time": "15–18時",
+        "weather": "曇り",
+        "icon": "cloud",
+        "temp": null,
+        "pop": 20
+      },
+      {
+        "label": "夜",
+        "time": "18–24時",
+        "weather": "曇り、遅く雨",
+        "icon": "rain",
+        "temp": null,
+        "pop": 50
+      }
+    ],
+    "advice": "日中は傘いらず。帰りが夜遅くなる日は折りたたみ傘があると安心です。気温は気象庁の発表では確認できず、厚着しすぎず脱ぎ着しやすい服装で。",
+    "source": {
+      "title": "気象庁 東京地方の天気予報（12/23 5時発表）",
+      "url": "https://www.jma.go.jp/bosai/forecast/data/forecast/130000.json"
+    }
+  },
+  "market": {
+    "as_of": "日本株12/22(火)終値、米国株12/22(火)NY終値",
+    "indices": [
+      {
+        "name": "日経平均",
+        "value": 61013.6,
+        "change": -425.16,
+        "change_pct": -0.69
+      },
+      {
+        "name": "TOPIX",
+        "value": 3921.51,
+        "change": 11.82,
+        "change_pct": 0.3
+      },
+      {
+        "name": "S&P500",
+        "value": 7318.07,
+        "change": -31.09,
+        "change_pct": -0.42
+      },
+      {
+        "name": "ナスダック",
+        "value": 24745.98,
+        "change": -271.3,
+        "change_pct": -1.08
+      },
+      {
+        "name": "ダウ",
+        "value": 49781.23,
+        "change": -18.6,
+        "change_pct": -0.04
+      }
+    ],
+    "fx": [
+      {
+        "name": "ドル円",
+        "value": 161.68,
+        "change": 0.05,
+        "change_pct": 0.03
+      }
+    ],
+    "highlights": [
+      "日経平均は4営業日ぶりに反落。半導体株安を受けアドバンテストなどが売られた一方、トヨタなど出遅れ業種は買われTOPIXは小幅高。",
+      "S&Pグローバルがエヌビディアの格付けを「AA」から「AA-」に引き下げ、AI半導体の輸出規制強化法案の可決も重なり、米半導体株が下落。",
+      "米市場はFRBの1月追加利上げを85%織り込む（CME FedWatch）。ドル円は休暇前の薄商いで161円台の狭いレンジ。"
+    ],
+    "today": [
+      "日本の株式市場は天皇誕生日のため休場",
+      "米11月PCE物価指数の発表（FRBが重視するインフレ指標）",
+      "米国はクリスマス休暇前で商いが薄くなりやすい"
+    ],
+    "sources": [
+      {
+        "title": "みんかぶ 米国株概況",
+        "url": "https://fx.minkabu.jp/news/387884"
+      },
+      {
+        "title": "財経新聞 22日の米国株",
+        "url": "https://www.zaikei.co.jp/article/20261223/883809.html"
+      },
+      {
+        "title": "株探 日経平均22日大引け",
+        "url": "https://kabutan.jp/news/marketnews/?b=n202612220981"
+      },
+      {
+        "title": "外為どっとコム マーケットダイジェスト",
+        "url": "https://myforex.com/ja/news/dzh261223059.html"
+      }
+    ]
+  },
+  "news": [
+    {
+      "category": "海外",
+      "title": "S&P、エヌビディアを「AA-」に格下げ",
+      "summary": "輸出規制違反の可能性や調査、経営監督体制への懸念が理由。見通しはネガティブで、同社株は一時4%超下落した。",
+      "url": "https://www.zaikei.co.jp/article/20261223/883801.html",
+      "source": "財経新聞"
+    },
+    {
+      "category": "海外",
+      "title": "米市場、1月の追加利上げを85%織り込む",
+      "summary": "住宅ローン金利は7%超、中古住宅販売は2010年以来の低水準。今日発表のPCE物価指数に注目が集まる。",
+      "url": "https://www.zaikei.co.jp/article/20261223/883790.html",
+      "source": "財経新聞"
+    },
+    {
+      "category": "スタートアップ・テック",
+      "title": "OpenAI、未公開AIを企業と共同開発する「Voyager」開始",
+      "summary": "最初のモデル「GPT-Ada」を提供。AMDやShopify、Epic Gamesなどが試用している。",
+      "url": "https://thebridge.jp/2026/12/openai-voyager-gpt-ada",
+      "source": "THE BRIDGE"
+    },
+    {
+      "category": "スタートアップ・テック",
+      "title": "Anthropic、「Claude Opus 5.6」「Sonnet 5.6」を発表",
+      "summary": "コーディングや分析の性能を高めつつ価格は据え置き。無料プランの既定モデルはSonnet 5.6になった。",
+      "url": "https://thebridge.jp/2026/12/anthropic-claude-opus-5-6-sonnet-5-6",
+      "source": "THE BRIDGE"
+    },
+    {
+      "category": "国内社会",
+      "title": "クリスマス後に年末寒波、26〜27日は西日本で警報級の大雪か",
+      "summary": "25日は広く雨、その後寒波が流れ込む見込み。帰省や旅行の予定は天気予報の確認を。",
+      "url": "https://news.yahoo.co.jp/pickup/6607234",
+      "source": "tenki.jp"
+    },
+    {
+      "category": "国内社会",
+      "title": "上皇さま93歳に、被災者らを案ずる",
+      "summary": "23日に93歳の誕生日を迎えた。今年相次いだ災害の被災者に思いを寄せ、ハゼの研究も続けているという。",
+      "url": "https://news.yahoo.co.jp/pickup/6607263",
+      "source": "TBS NEWS DIG"
+    },
+    {
+      "category": "国内経済",
+      "title": "野村不動産が所得隠し、追徴課税",
+      "summary": "都心のビル用地買収をめぐり東京国税局から約8000万円の所得隠しを指摘され、重加算税を含む法人税約2400万円を追徴された。",
+      "url": "https://news.yahoo.co.jp/pickup/6607255",
+      "source": "読売新聞オンライン"
+    }
+  ],
+  "trivia": [
+    {
+      "title": "天皇誕生日",
+      "body": "12月23日は国民の祝日。現在の天皇誕生日は2020年から2/23で、12/23は上皇さまの誕生日にあたる。"
+    },
+    {
+      "title": "東京タワー完成（1958年）",
+      "body": "1958年12月23日に東京タワーが竣工。高さは333mで、当時は自立式鉄塔として世界一だった。"
+    }
+  ]
+}
