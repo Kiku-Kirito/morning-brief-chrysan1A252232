@@ -1,0 +1,107 @@
+{
+  "date": "2026-12-22",
+  "generated_at": "2026-12-22T07:52:19+09:00",
+  "risk": {
+    "level": "neutral",
+    "reason": "米主要3指数は4日続伸しVIXも17前後へ低下したが、SOX指数は -0.67%と反落し、日経225先物の夜間終値も60円安の61,540円とほぼ横ばいで、日経平均が3日で約3,400円上げた直後でもあり強弱が拮抗している。"
+  },
+  "sectors": [
+    {
+      "sector": "輸送用機器",
+      "score": 2,
+      "reason": "ADRでトヨタ +2.24%、ホンダ +1.95%と東証終値比で大きく高く、米国でもGM +7.44%（ナスダック100採用に伴う買いを含む）、フォード +5%台と自動車株が買われ、ドル円も161.70円と円安水準にある。"
+    },
+    {
+      "sector": "電気機器",
+      "score": -1,
+      "reason": "米議会の対中半導体輸出規制強化法案が日本など同盟国にも製造装置の規制強化を求める内容で、KLA -3.78%、アプライド -3.20%、ラムリサーチ -3.07%と装置株が下げており、東京エレクトロンなど装置関連に逆風（一方でADRはソニーG +0.98%、三菱電機 +0.68%、日立 +0.31%と装置以外は底堅い）。"
+    },
+    {
+      "sector": "鉱業",
+      "score": 1,
+      "reason": "フーシ派によるサウジ主要港への攻撃などで供給不安が強まりWTI原油が81ドル台後半へ続伸し、米国株でもエネルギーが上昇業種の上位に入った。"
+    }
+  ],
+  "events_today": [
+    "14:00 日銀 消費者物価のコア指標",
+    "ユニテックフーズ（711A）が東証スタンダードに新規上場（公開価格1,250円）",
+    "決算発表：日本オラクル（時刻未確認、前回15:30）、スローガン（引け後）",
+    "16:00 英7-9月期GDP確報値",
+    "24:00 米12月コンファレンスボード消費者信頼感指数（予想101.5、前回103.3）",
+    "24:00 米12月リッチモンド連銀製造業指数",
+    "米20年国債入札"
+  ],
+  "highlights": [
+    "21日の米国株はダウ49,799.83（+225.20）、S&P500 7,349.16（+47.83）、ナスダック25,017.28（+129.10）と4日続伸し、アルファベット（+2.6%）など大型ハイテクが押し上げた。",
+    "SOX指数は10,125.6（-0.67%）と反落し、AMD -1.54%、KLA -3.78%など半導体は装置株を中心に弱く、エヌビディアは +0.16%とほぼ横ばいだった。",
+    "株探は米下院が対中AI半導体・製造装置の輸出規制強化法案を賛成331・反対0で可決したと報じた（上院は可決済み、大統領が署名するかは不明）。",
+    "米10年債利回りは5.010%（+0.036）と5%台に乗せ、ドル円は161.70円、VIXは16.98（-0.41）、金は1%超下げた。",
+    "21日の日経平均は61,438.76円（+956.41円）と3日続伸し、ADRはソフトバンクG -2.21%、信越化学 -0.58%、村田製作所 -0.66%とAI・電子部品関連の一角が東証終値比で安い。"
+  ],
+  "sources": [
+    {
+      "title": "株探: 米国市場データ ＮＹダウは225ドル高と4日続伸（12月21日）",
+      "url": "https://s.kabutan.jp/news/n202612220109/"
+    },
+    {
+      "title": "株探: 21日の米国市場ダイジェスト：米国株式市場は続伸、ハイテクの買戻し続く",
+      "url": "https://s.kabutan.jp/news/n202612220110/"
+    },
+    {
+      "title": "株探: ダウ平均は４日続伸 先週の上昇の流れ継続＝米国株概況",
+      "url": "https://s.kabutan.jp/news/n202612220058/"
+    },
+    {
+      "title": "株探: 米議会、対中ＡＩ半導体の輸出規制強化法案を可決",
+      "url": "https://s.kabutan.jp/news/n202612220062/"
+    },
+    {
+      "title": "株探: 日本株ＡＤＲ・円換算終値",
+      "url": "https://s.kabutan.jp/news/n202612220111/"
+    },
+    {
+      "title": "株探: 日経225先物：22日夜間取引終値＝60円安、6万1540円",
+      "url": "https://s.kabutan.jp/news/n202612220050/"
+    },
+    {
+      "title": "株探: 【恐怖指数】警戒感は低下",
+      "url": "https://s.kabutan.jp/news/n202612220059/"
+    },
+    {
+      "title": "株探: NY為替：原油高や米長期金利が上昇",
+      "url": "https://s.kabutan.jp/news/n202612220101/"
+    },
+    {
+      "title": "株探: 日経平均 大引け 3日続伸（12月21日）",
+      "url": "https://s.kabutan.jp/news/n202612211123/"
+    },
+    {
+      "title": "株探: 明日の株式相場に向けて（12月21日）",
+      "url": "https://s.kabutan.jp/news/n202612211087/"
+    },
+    {
+      "title": "株探: 今日の注目スケジュール",
+      "url": "https://s.kabutan.jp/news/n202612220057/"
+    },
+    {
+      "title": "株探: 本日の経済スケジュール ─ ユニテックフーズが新規上場",
+      "url": "https://s.kabutan.jp/news/n202612220054/"
+    },
+    {
+      "title": "株探: 本日の決算発表予定 … 日本オラクル、スローガン",
+      "url": "https://s.kabutan.jp/news/n202612220048/"
+    },
+    {
+      "title": "Investing.com: PHLX Semiconductor Historical Data",
+      "url": "https://www.investing.com/indices/phlx-semiconductor-historical-data"
+    },
+    {
+      "title": "investingLive: Americas FX news wrap 21 Dec",
+      "url": "https://investinglive.com/news/investinglive-americas-fx-news-wrap-21-dec-it-s-a-wrap-stocks-climb-but-chip-stocks-struggle/"
+    },
+    {
+      "title": "FinancialMarkets.com: Chip-Equipment Makers Led the S&P 500's Decliners",
+      "url": "https://www.financialmarkets.com/article/chip-equipment-makers-led-the-sp-500s-decliners-before-the-house-export-control"
+    }
+  ]
+}
