@@ -133,6 +133,25 @@ def part_daily() -> None:
     pd.set_option("display.width", 240)
     print(pd.concat(tabs).to_string(index=False))
     print("  見方：前半・後半とも PF が 1 を大きく下回る区分があれば、その日は休む候補（回数 100 以上で判断）")
+    # 普通に起きる負けの幅（12/22 Rihito に約束）：10 年の取引から、日ごとのまとまりのまま n 回分を無作為に引き直す。
+    # 同じ日の取引は一緒に動くので、1 件ずつではなく日単位で引く（1 日最大 2 件 = 今の上限に合わせる）
+    rng = np.random.default_rng(0)
+    byday = [g["損益"].to_numpy()[:2] for _, g in t.groupby("日")]
+    print("\n■ 普通に起きる成績の幅（10 年の取引から、同じ件数を 1 万回引き直した場合）")
+    for n in (18, 30, 50):
+        wins, pfs = [], []
+        for _ in range(10000):
+            r = []
+            while len(r) < n:
+                r.extend(byday[rng.integers(len(byday))])
+            r = np.array(r[:n])
+            wins.append((r > 0).mean() * 100)
+            w, l = r[r > 0].sum(), -r[r <= 0].sum()
+            pfs.append(w / l if l > 0 else 9.9)
+        wins, pfs = np.array(wins), np.array(pfs)
+        print(f"  {n} 件：勝率 下位 5% {np.percentile(wins, 5):.0f}%・下位 1% {np.percentile(wins, 1):.0f}%、"
+              f"PF 下位 5% {np.percentile(pfs, 5):.2f}・下位 1% {np.percentile(pfs, 1):.2f}、"
+              f"勝率 30% 未満かつ PF 1 未満になる割合 {((wins < 30) & (pfs < 1)).mean() * 100:.1f}%")
 
 
 def part_minute() -> None:
