@@ -576,7 +576,7 @@ def _sector_map() -> dict:
 
 
 def choose(cands: list[dict], scheme: str = "B", max_pos: int = MAX_POSITIONS, per_sector_max: int = MAX_POSITIONS_PER_SECTOR,
-           quota: dict | None = None) -> list[dict]:
+           quota: dict | None = None, cap: dict | None = None) -> list[dict]:
     """枠に入る取引を選ぶ。B = 手法ごとの配分（QUOTA、余りは強い手法へ）、A = 先着（急落の反発・寄り天売りを
     優先度の順に先に入れ、残りを窓下げの買いで埋める。12/11 までのやり方）。同じ業種は MAX_POSITIONS_PER_SECTOR まで。"""
     lo, hi = GAPDOWN_VOL_BAND
@@ -590,8 +590,13 @@ def choose(cands: list[dict], scheme: str = "B", max_pos: int = MAX_POSITIONS, p
     chosen, per_sector = [], {}
     sector_of = _sector_map()
 
+    cap = cap or {}
+
     def take(r) -> bool:
         if any(r is c for c in chosen):
+            return False
+        k = r["strategy"]
+        if k in cap and sum(1 for c in chosen if c["strategy"] == k) >= cap[k]:
             return False
         sec = sector_of.get(r["code"], "")
         if len(chosen) >= max_pos or (sec and per_sector.get(sec, 0) >= per_sector_max):
@@ -622,7 +627,9 @@ def choose(cands: list[dict], scheme: str = "B", max_pos: int = MAX_POSITIONS, p
 
 def allocate(cands: list[dict]) -> list[dict]:
     """本線は B（配分）。比べるため、A（先着）なら入っていたかも slot_A に残す（12/11 Rihito「どっちも試して」）。"""
-    chosen_b, chosen_a = choose(cands, "B"), choose(cands, "A")
+    # 12/22 Rihito「まかせる」：寄り天売りは 1 日 2 つまで（12/21 に空き枠が全部寄り天売りで埋まり 5 つとも損切り -91,829 円）。
+    # 撤退の線（計 30 件で勝率 30% 未満かつ PF 1.0 未満なら止める）までの措置。5 分けの型は比べるため上限なしのまま
+    chosen_b, chosen_a = choose(cands, "B", cap=EXHAUST_CAP), choose(cands, "A", cap=EXHAUST_CAP)
     # 12/11 Rihito「10 枠でも記録して、良ければ切り替え」: 10 枠・同じ業種 3 まで・配分は倍、1 回の損切りは資金の 1%
     # （1 日に失いうる上限は 5 枠×2% と同じ 10%）
     chosen_10 = choose(cands, "B", max_pos=10, per_sector_max=3, quota={k: v * 2 for k, v in QUOTA.items()})
@@ -654,6 +661,7 @@ def allocate(cands: list[dict]) -> list[dict]:
 # 寄りで条件を満たした銘柄が少ない日は前半・後半とも負け：窓下げ 30 以下 PF 0.64〜0.89、31 以上 1.49〜1.76。
 # 急落の反発 10 以下 0.65〜1.01、11 以上 1.20〜2.05）。数えるのは売買代金 5 億円以上の約 800〜1,000 銘柄
 RISK_10 = 0.01  # 10 枠の型の 1 回あたりのリスク
+EXHAUST_CAP = {"exhaust": 2}  # 本線（B・A）で寄り天売りに使える枠の上限（12/22〜）
 CAPITAL_X5, RISK_X5, NOTIONAL_X5 = 1_500_000, 0.01, 300_000  # 寄り天 5 分けの型（12/21〜）
 GAPDOWN_MIN_BREADTH = 31
 PANIC_MIN_BREADTH = 11
