@@ -1,0 +1,127 @@
+{
+  "date": "2026-12-24",
+  "generated_at": "2026-12-24T07:52:24+09:00",
+  "risk": {
+    "level": "risk_on",
+    "reason": "米主要3指数がそろって上昇し、SOX指数は +1.74%と反発、VIXは15.68へ低下、原油も3%超下げ、日経225先物の夜間終値は820円高の61,050円と買い戻しが優勢（ただしSOXの戻りは前日の -4.57%の一部にとどまり、今夜の米国株は短縮取引、25日は休場で商いは薄くなりやすい）。"
+  },
+  "sectors": [
+    {
+      "sector": "電気機器",
+      "score": 1,
+      "reason": "トランプ大統領が対中半導体輸出規制強化法案に難色を示してエヌビディアが +4.36%、SOX指数が +1.74%と反発し、ADRも村田製作所 +2.88%、東京エレクトロン +1.79%、三菱電機 +1.35%と高い（ただし法案の扱いは未決着で、マイクロンは -0.37%）。"
+    },
+    {
+      "sector": "輸送用機器",
+      "score": 1,
+      "reason": "日産とホンダが協議を再開すると報じられて日産のADRが +14.75%と急騰した（両社の正式発表はなく、ADRの東証終値比はホンダ +0.44%、トヨタ -0.03%で、追い風は日産に偏る）。"
+    },
+    {
+      "sector": "銀行業",
+      "score": 1,
+      "reason": "米11月コアPCE価格指数が前年比3.4%と予想を上回って米利上げ観測が残り、ADRも三井住友FG +1.40%、三菱UFJ +1.39%、みずほFG +1.30%とそろって高い。"
+    },
+    {
+      "sector": "空運業",
+      "score": 1,
+      "reason": "WTI原油が81.29ドル（-3.6%）へ下落して燃料費の負担が和らぎ、米国でもサウスウエスト +3.8%、ユナイテッド +2.2%と航空株が買われた（23日の東京市場では業種別の下落率首位だった）。"
+    },
+    {
+      "sector": "情報・通信業",
+      "score": 1,
+      "reason": "AI関連の買い戻しで業種内の大型株ソフトバンクGのADRが東証終値比 +2.10%と高い（NTT -0.06%、KDDI +0.17%と通信株は横ばいで、追い風はAI関連に限られる）。"
+    },
+    {
+      "sector": "鉱業",
+      "score": -2,
+      "reason": "トランプ大統領がイランへの早期の軍事行動を否定し、ブレント原油が90.65ドル（-3.46%）、WTI原油が81.29ドル（-3.62%）と前日の上昇をほぼ打ち消しており、23日に業種別の上昇率首位だった反動も出やすい。"
+    },
+    {
+      "sector": "石油・石炭製品",
+      "score": -1,
+      "reason": "原油が3%超下落して在庫評価の面で逆風になりやすく、23日に業種別で上昇率2位だった反動も出やすい。"
+    }
+  ],
+  "events_today": [
+    "08:50 対外・対内証券投資（先週）",
+    "08:50 11月企業向けサービス価格指数",
+    "14:00 10月景気一致指数・景気先行CI指数",
+    "時刻未確認: 植田日銀総裁が経団連の審議員会で講演",
+    "時刻未確認: JTによる英インペリアル・ブランズへの正式な買収意思表明の期限",
+    "22:30 米新規失業保険申請件数（先週、予想19.0万件、前回18.1万件）",
+    "米国株式市場は短縮取引（25日は休場）"
+  ],
+  "highlights": [
+    "23日の米国株はダウ50,106.46（+325.23）、S&P500 7,378.44（+60.37）、ナスダック25,028.96（+282.98）と反発し、SOX指数も9,831.2（+1.74%）と前日の急落の一部を戻した。",
+    "半導体輸出規制強化法案は大統領の判断待ちで、期限は1月1日と報じられ、拒否権を使うかは未定、使っても新議会で再可決される可能性が指摘されている。",
+    "米中は貿易休戦を7月10日まで6カ月延長すると発表した一方、中国がレアアース輸出規制の拡大を検討しているとも報じられた。",
+    "米11月コアPCE価格指数は前年比3.4%と3年ぶりの高水準で、ドル円は161.81円、米10年債利回りは5.015%（-0.006）、162円手前では介入への警戒も出た。",
+    "23日の日経平均は60,196.63円（-816.97円）と続落し、アドバンテスト1銘柄で約373円押し下げた一方、TOPIXは3,899.59（-0.56%）と下げが小さかった。"
+  ],
+  "sources": [
+    {
+      "title": "株探: 米国市場データ ＮＹダウは325ドル高と反発（12月23日）",
+      "url": "https://s.kabutan.jp/news/n202612240124/"
+    },
+    {
+      "title": "株探: 23日の米国市場ダイジェスト",
+      "url": "https://s.kabutan.jp/news/n202612240122/"
+    },
+    {
+      "title": "株探: ダウ平均は反発 ＰＣＥ価格指数は１月利上げの見方を温存＝米国株概況",
+      "url": "https://s.kabutan.jp/news/n202612240069/"
+    },
+    {
+      "title": "株探: NY為替：米11月コアPCE価格指数が予想外に加速",
+      "url": "https://s.kabutan.jp/news/n202612240109/"
+    },
+    {
+      "title": "株探: 日本株ＡＤＲ・円換算終値",
+      "url": "https://s.kabutan.jp/news/n202612240126/"
+    },
+    {
+      "title": "株探: 日経225先物 24日夜間取引終値",
+      "url": "https://s.kabutan.jp/news/n202612240060/"
+    },
+    {
+      "title": "株探: 株価指数先物【寄り前】",
+      "url": "https://s.kabutan.jp/news/n202612240125/"
+    },
+    {
+      "title": "株探: 今日の注目スケジュール",
+      "url": "https://s.kabutan.jp/news/n202612240068/"
+    },
+    {
+      "title": "株探: 日経平均 大引け 大幅続落（12月23日）",
+      "url": "https://s.kabutan.jp/news/n202612231091/"
+    },
+    {
+      "title": "Investing.com: PHLX Semiconductor Historical Data",
+      "url": "https://www.investing.com/indices/phlx-semiconductor-historical-data"
+    },
+    {
+      "title": "The Circuitry: Brent settles at $90.65 and WTI at $81.29",
+      "url": "https://thecircuitry.to/article/brent-settles-at-9065-and-wti-at-8129-as-iran-supply-fears-ease-my0ngmxn"
+    },
+    {
+      "title": "The Company Chronicle: Stocks close higher",
+      "url": "https://thecompanychronicle.com/story/stocks-close-nvidia-rebound-dow-50000-december-23-2026"
+    },
+    {
+      "title": "CNBC: U.S., China extend trade truce by six months",
+      "url": "https://www.cnbc.com/2026/12/23/trump-china-trade-truce-extension-bessent-greer.html"
+    },
+    {
+      "title": "StockAnalysis: Trump calls chip export bill a trade war risk",
+      "url": "https://stockanalysis.com/news/trump-chip-export-bill-trade-war-veto/"
+    },
+    {
+      "title": "Investing.com: 日産、ホンダ統合再交渉とトヨタ提携報道で株価10%超急騰",
+      "url": "https://jp.investing.com/news/stock-market-news/article-1798139"
+    },
+    {
+      "title": "新潟日報: 日産とホンダ、近く出資協議へ",
+      "url": "https://www.niigata-nippo.co.jp/articles/-/967419"
+    }
+  ]
+}
