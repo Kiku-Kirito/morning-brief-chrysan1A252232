@@ -25,7 +25,7 @@ if ($Register) {
 
 $base = "https://raw.githubusercontent.com/Kiku-Kirito/morning-brief-chrysan1A252232/claude/project-thread-2jm203/trader"
 $files = @("rss.py", "loader.py", "config.py", "collect_daily_bars.py", "collect_minute_bars.py",
-           "analyze_habits.py", "backtest.py", "screen_universe.py", "fetch_us_data.py", "intraday_lab.py", "market_regime.py", "daily_lab.py", "stock_profile.py", "sanity_check.py", "tape_recorder.py", "run_tape.ps1", "jquants_fetch.py", "stock_lab.py", "ideas_lab.py", "avoid_list.py", "preflight.py", "portfolio_lab.py", "free_data.py", "uptrend_lab.py", "index_bucket.py", "late_entry_lab.py", "wake_alert_lab.py", "exhaust_filter_lab.py",
+           "analyze_habits.py", "backtest.py", "screen_universe.py", "fetch_us_data.py", "intraday_lab.py", "market_regime.py", "daily_lab.py", "stock_profile.py", "sanity_check.py", "tape_recorder.py", "run_tape.ps1", "jquants_fetch.py", "stock_lab.py", "ideas_lab.py", "avoid_list.py", "preflight.py", "portfolio_lab.py", "free_data.py", "uptrend_lab.py", "index_bucket.py", "late_entry_lab.py", "wake_alert_lab.py", "exhaust_filter_lab.py", "notify_summary.py",
            "daily_strategies.py", "disclosure_scorer.py", "paper_trade.py", "run_daily.ps1", "run_morning.ps1")
 if (-not $NoUpdate -and -not $SelfUpdated) {
     # まずこのスクリプト自身を最新にして、最新版で最初からやり直す（新しいファイルや手順もその日から反映される）
@@ -115,6 +115,23 @@ foreach ($s in $steps) {
     $out | Out-File $report -Append -Encoding utf8
 }
 
+function Show-Toast([string]$title, [string]$body) {
+    # Windows の画面右下の通知（外には何も送らない）。失敗しても処理は止めない
+    try {
+        [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
+        [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null
+        $t = [Security.SecurityElement]::Escape($title)
+        $b = (($body -split "`r?`n") | ForEach-Object { "<text>$([Security.SecurityElement]::Escape($_))</text>" }) -join ""
+        $xml = New-Object Windows.Data.Xml.Dom.XmlDocument
+        $xml.LoadXml("<toast><visual><binding template='ToastGeneric'><text>$t</text>$b</binding></visual></toast>")
+        $app = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'
+        [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($app).Show([Windows.UI.Notifications.ToastNotification]::new($xml))
+    } catch { Write-Host "通知を出せませんでした: $_" }
+}
+try {
+    $sum = (python notify_summary.py $report 2>$null | Out-String).Trim()
+    Show-Toast "株の自動処理：夕方の結果" $sum
+} catch { }
 Write-Host "`n完了しました。結果: $report"
 Get-Content $report -Encoding UTF8 | Set-Clipboard
 Write-Host "結果はコピー済みです。チャットに Ctrl + V で貼り付けてください。"

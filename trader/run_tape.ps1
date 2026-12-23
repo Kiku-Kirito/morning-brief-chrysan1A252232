@@ -27,7 +27,39 @@ foreach ($f in @("tape_recorder.py", "stock_profile.py", "rss.py", "loader.py", 
 }
 New-Item -ItemType Directory -Force reports | Out-Null
 python -u preflight.py tape 2>&1 | Out-File ("reports\preflight_tape_log_{0}.txt" -f (Get-Date -Format "yyyyMMdd")) -Encoding utf8
+function Show-Toast([string]$title, [string]$body) {
+    # Windows の画面右下の通知（外には何も送らない）。失敗しても処理は止めない
+    try {
+        [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
+        [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null
+        $t = [Security.SecurityElement]::Escape($title)
+        $b = (($body -split "`r?`n") | ForEach-Object { "<text>$([Security.SecurityElement]::Escape($_))</text>" }) -join ""
+        $xml = New-Object Windows.Data.Xml.Dom.XmlDocument
+        $xml.LoadXml("<toast><visual><binding template='ToastGeneric'><text>$t</text>$b</binding></visual></toast>")
+        $app = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'
+        [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($app).Show([Windows.UI.Notifications.ToastNotification]::new($xml))
+    } catch { Write-Host "通知を出せませんでした: $_" }
+}
 $log = "reports\tape_{0}.txt" -f (Get-Date -Format "yyyyMMdd")
+# 9:05 を過ぎても楽天につながっていなければ、ログインを促す通知を 1 回だけ出す（記録は別の窓で続く）
+Start-Job -ArgumentList $PSScriptRoot, $log -ScriptBlock {
+    param($dir, $log)
+    Set-Location $dir
+    $until = (Get-Date).Date.AddHours(9).AddMinutes(5)
+    if ((Get-Date) -lt $until) { Start-Sleep -Seconds ([int]($until - (Get-Date)).TotalSeconds) }
+    $txt = Get-Content $log -Raw -Encoding UTF8 -ErrorAction SilentlyContinue
+    $ok = $txt -and ($txt -match "値段が届いています|つながりました")
+    if (-not $ok -and (Get-Date).TimeOfDay -lt [TimeSpan]"15:00:00") {
+        try {
+            [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
+            [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null
+            $xml = New-Object Windows.Data.Xml.Dom.XmlDocument
+            $xml.LoadXml("<toast><visual><binding template='ToastGeneric'><text>株の自動処理：楽天につながっていません</text><text>マーケットスピード II に PIN でログインしてください（板と歩み値の記録のため）</text></binding></visual></toast>")
+            $app = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'
+            [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($app).Show([Windows.UI.Notifications.ToastNotification]::new($xml))
+        } catch { }
+    }
+} | Out-Null
 python -u tape_recorder.py 2>&1 | Out-File $log -Encoding utf8
 # Excel が確認の窓で固まり、見張り役が止めた（終了コード 3）ときは、1 分待ってやり直す（場が終わるまで）
 while ($LASTEXITCODE -eq 3 -and (Get-Date).TimeOfDay -lt [TimeSpan]"15:25:00") {
