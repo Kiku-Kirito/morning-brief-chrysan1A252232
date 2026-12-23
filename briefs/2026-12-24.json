@@ -1,0 +1,189 @@
+{
+  "date": "2026-12-24",
+  "generated_at": "2026-12-24T07:50:00+09:00",
+  "headline": "米中休戦延長でNYダウは5万ドル台に。日経平均は半導体規制で816円安、東京は朝の雨のち晴れ",
+  "weather": {
+    "area": "東京・新宿区周辺",
+    "summary": "朝は小雨、昼前から晴れ",
+    "high": 16,
+    "low": 6,
+    "periods": [
+      {
+        "label": "朝",
+        "time": "6–9時",
+        "weather": "小雨のち晴れ",
+        "icon": "rain",
+        "temp": 6,
+        "pop": 40
+      },
+      {
+        "label": "昼",
+        "time": "12–15時",
+        "weather": "晴れ",
+        "icon": "sun",
+        "temp": 14,
+        "pop": 0
+      },
+      {
+        "label": "夕方",
+        "time": "15–18時",
+        "weather": "晴れ",
+        "icon": "sun",
+        "temp": 16,
+        "pop": 0
+      },
+      {
+        "label": "夜",
+        "time": "18–24時",
+        "weather": "晴れ",
+        "icon": "sun",
+        "temp": 10,
+        "pop": 10
+      }
+    ],
+    "advice": "朝の通学・通勤は折りたたみ傘があると安心。日中は16℃まで上がるので脱ぎ着しやすい服装で。明日25日は雨の予報です。",
+    "source": {
+      "title": "tenki.jp 新宿区の天気",
+      "url": "https://tenki.jp/forecast/3/16/4410/13104/"
+    }
+  },
+  "market": {
+    "as_of": "日本株12/23(水)終値、米国株12/23(水)NY終値",
+    "indices": [
+      {
+        "name": "日経平均",
+        "value": 60196.63,
+        "change": -816.97,
+        "change_pct": -1.34
+      },
+      {
+        "name": "TOPIX",
+        "value": 3899.59,
+        "change": -21.92,
+        "change_pct": -0.56
+      },
+      {
+        "name": "S&P500",
+        "value": 7378.44,
+        "change": 60.37,
+        "change_pct": 0.82
+      },
+      {
+        "name": "ナスダック",
+        "value": 25028.96,
+        "change": 282.98,
+        "change_pct": 1.14
+      },
+      {
+        "name": "ダウ",
+        "value": 50106.46,
+        "change": 325.23,
+        "change_pct": 0.65
+      }
+    ],
+    "fx": [
+      {
+        "name": "ドル円",
+        "value": 161.82,
+        "change": 0.14,
+        "change_pct": 0.09
+      }
+    ],
+    "highlights": [
+      "米議会が半導体製造装置を含む対中輸出規制の強化法案を可決し、東京ではアドバンテストや東京エレクトロンなど半導体関連が売られて日経平均は816円安。",
+      "米中が貿易摩擦の「休戦」を2027年7月10日まで6か月延長することで合意し、中東懸念の後退もあってNYダウは終値で初の5万ドル台乗せ。",
+      "ドル円は161円台後半。162円手前では円安是正の介入への警戒から円が買い戻される場面もあった。"
+    ],
+    "today": [
+      "東京市場は通常取引（日本株は24日・25日とも取引あり）",
+      "米国株は24日が短縮取引（午後1時閉場）、25日はクリスマスで休場",
+      "海外勢はクリスマス休暇入りで商いが細りやすく、薄商いの中の値動きに注意"
+    ],
+    "sources": [
+      {
+        "title": "日本経済新聞 東証大引け（12/23）",
+        "url": "https://www.nikkei.com/article/DGXZQOFL235UK0T21C26A2000000/"
+      },
+      {
+        "title": "Yahoo Finance How major US stock indexes fared 12/23/2026",
+        "url": "https://finance.yahoo.com/markets/world-indices/articles/major-us-stock-indexes-fared-213131036.html"
+      },
+      {
+        "title": "NHK NYダウ5万ドル台に",
+        "url": "https://news.web.nhk/newsweb/na/nd-20261224de96601"
+      },
+      {
+        "title": "MyForex ニューヨーク外国為替市場概況（23日）",
+        "url": "https://myforex.com/ja/news/dzh261224057.html"
+      }
+    ]
+  },
+  "news": [
+    {
+      "category": "国内経済",
+      "title": "2027年度予算案を決定、一般会計は過去最大の151兆円余り",
+      "summary": "税収は過去最高を見込み、基金の見直しなどの税外収入も活用して、新規国債発行額は39兆円台に抑える方針。",
+      "url": "https://news.web.nhk/newsweb/na/nd-20261223de96560",
+      "source": "NHK"
+    },
+    {
+      "category": "国内経済",
+      "title": "トヨタが日産にハイブリッド車システムでの提携を打診",
+      "summary": "日産は経営統合協議を打ち切ったホンダとも次世代車で協力する動きがあり、今後の交渉で関係が強まるかが焦点。",
+      "url": "https://news.web.nhk/newsweb/na/nd-20261223de96477",
+      "source": "NHK"
+    },
+    {
+      "category": "国内経済",
+      "title": "みずほFG、企業買収向けの融資ファンドを来年にも設立へ",
+      "summary": "M&Aを目指す企業に資金を貸すファンドを設ける方針。企業の買収・合併が活発化する流れを受けた動き。",
+      "url": "https://news.web.nhk/newsweb/na/nd-20261223de96509",
+      "source": "NHK"
+    },
+    {
+      "category": "国内社会",
+      "title": "京成押上線で普通電車が脱線、5人けが",
+      "summary": "押上駅を出てすぐのトンネル内で脱線したとみられ、運輸安全委員会が運転士から話を聞くなど原因を調べている。",
+      "url": "https://news.web.nhk/newsweb/na/nd-20261224de96565",
+      "source": "NHK"
+    },
+    {
+      "category": "国内社会",
+      "title": "65歳以上の介護保険料、所得の高い一部で来年度から引き上げへ",
+      "summary": "厚生労働省は、合計所得140万円以上の一部の人を対象に引き上げる方針。詳しい条件は今後の発表待ち。",
+      "url": "https://news.web.nhk/newsweb/na/nd-20261223de96524",
+      "source": "NHK"
+    },
+    {
+      "category": "海外",
+      "title": "米中貿易摩擦の「休戦」を6か月延長で合意",
+      "summary": "ベッセント財務長官らが、1月10日に期限を迎える休戦を2027年7月10日まで延ばすと明らかにした。",
+      "url": "https://news.web.nhk/newsweb/na/nd-20261224de96602",
+      "source": "NHK"
+    },
+    {
+      "category": "海外",
+      "title": "ロシアとウクライナ、クリスマス停戦が発効",
+      "summary": "一時的な停戦合意が発効したが、直前のロシアの大規模攻撃でウクライナでは少なくとも19人が死亡し、守られるかが焦点。",
+      "url": "https://news.web.nhk/newsweb/na/nd-20261224de96584",
+      "source": "NHK"
+    },
+    {
+      "category": "スタートアップ・テック",
+      "title": "Anthropic、新モデル「Claude Opus 5.6」「Sonnet 5.6」を発表、料金は据え置き",
+      "summary": "コーディングや分析、デザインの性能を高めた新モデルで、APIや主要クラウド経由でも使える。開発者には価格そのままで性能が上がる話。",
+      "url": "https://thebridge.jp/2026/12/anthropic-claude-opus-5-6-sonnet-5-6",
+      "source": "THE BRIDGE"
+    }
+  ],
+  "trivia": [
+    {
+      "title": "クリスマス・イブ",
+      "body": "1818年のこの日、オーストリアの教会で「きよしこの夜」が初めて演奏されたと伝わる。ギターの伴奏だったのはオルガンが故障したためという説が有名。"
+    },
+    {
+      "title": "アポロ8号のクリスマス・イブ放送（1968年）",
+      "body": "人類で初めて月を周回した乗組員が、月の軌道上から旧約聖書の創世記を朗読する放送を行い、世界中で視聴された。"
+    }
+  ]
+}
