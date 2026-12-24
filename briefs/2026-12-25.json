@@ -1,0 +1,183 @@
+{
+  "date": "2026-12-25",
+  "generated_at": "2026-12-25T07:45:00+09:00",
+  "headline": "東京は雨のち曇りで最高7℃、傘と防寒を。日経平均は6万615円に反発、来年度予算案は今日閣議決定へ",
+  "weather": {
+    "area": "東京・新宿区周辺",
+    "summary": "雨のち曇り、午後に雨が強まる",
+    "high": 7,
+    "low": 5,
+    "periods": [
+      {
+        "label": "朝",
+        "time": "6–9時",
+        "weather": "小雨",
+        "icon": "rain",
+        "temp": 5.7,
+        "pop": 60
+      },
+      {
+        "label": "昼",
+        "time": "12–15時",
+        "weather": "小雨",
+        "icon": "rain",
+        "temp": 6.5,
+        "pop": 70
+      },
+      {
+        "label": "夕方",
+        "time": "15–18時",
+        "weather": "雨",
+        "icon": "rain",
+        "temp": 5.4,
+        "pop": 90
+      },
+      {
+        "label": "夜",
+        "time": "18–24時",
+        "weather": "曇り",
+        "icon": "cloud",
+        "temp": 5.7,
+        "pop": 30
+      }
+    ],
+    "advice": "終日冷たい雨で、特に午後は降水確率90%。傘と防寒着、濡れても平気な靴で。夜は雨が上がり気温5℃前後まで下がります。",
+    "source": {
+      "title": "tenki.jp 新宿区の天気（25日7時発表）",
+      "url": "https://tenki.jp/forecast/3/16/4410/13104/"
+    }
+  },
+  "market": {
+    "as_of": "日本株12/24(木)終値、米国株12/24(木)NY終値（短縮取引）",
+    "indices": [
+      {
+        "name": "日経平均",
+        "value": 60615.39,
+        "change": 418.76,
+        "change_pct": 0.7
+      },
+      {
+        "name": "TOPIX",
+        "value": 3925.33,
+        "change": 25.74,
+        "change_pct": 0.66
+      },
+      {
+        "name": "S&P500",
+        "value": 7430.93,
+        "change": 52.49,
+        "change_pct": 0.71
+      },
+      {
+        "name": "ナスダック",
+        "value": 25187.15,
+        "change": 158.19,
+        "change_pct": 0.63
+      },
+      {
+        "name": "ダウ",
+        "value": 50539.15,
+        "change": 432.69,
+        "change_pct": 0.86
+      }
+    ],
+    "fx": [
+      {
+        "name": "ドル円",
+        "value": 161.87,
+        "change": null,
+        "change_pct": null
+      }
+    ],
+    "highlights": [
+      "米中が貿易休戦を6か月延長で合意したことが好感され、米株は3指数がそろって上昇。ダウは12月9日以来の高値で終えた。",
+      "日経平均は3日ぶりに反発し、一時6万1000円台に乗せたが、朝高のあとは伸び悩む薄商いの展開だった。",
+      "ドル円は162円手前で上値が重く、162円を超えると円安是正の介入への警戒が意識されている。"
+    ],
+    "today": [
+      "東京市場は通常取引（クリスマス休暇で海外勢が少なく、商いは細りやすい）",
+      "米国・欧州市場はクリスマスで休場",
+      "来年度予算案（一般会計151.7兆円程度）が閣議決定される見通し",
+      "J.フロント リテイリングなどが決算発表を予定"
+    ],
+    "sources": [
+      {
+        "title": "みんかぶ/株探 日経平均大引け（12/24）",
+        "url": "https://kabutan.jp/news/marketnews/?b=n202612241033"
+      },
+      {
+        "title": "investing.com 日経平均大引け（Fisco）",
+        "url": "https://jp.investing.com/news/forex-news/article-1798574"
+      },
+      {
+        "title": "Motley Fool Stock Market Today, Dec. 24",
+        "url": "https://www.fool.com/coverage/stock-market-today/2026/12/24/stock-market-today-dec-24-stocks-keep-climbing-as-easing-trade-tensions-fuel-a-santa-claus-rally/"
+      },
+      {
+        "title": "investing.com NY外為（Fisco）",
+        "url": "https://jp.investing.com/news/forex-news/article-1798816"
+      }
+    ]
+  },
+  "news": [
+    {
+      "category": "国内経済",
+      "title": "来年度予算案を今日閣議決定へ、一般会計は151.7兆円程度",
+      "summary": "一般会計の総額は過去最大規模となる見通し。政府は同時に、5年間で官民投資160兆円程度を見込む成長戦略の実行計画もまとめた。",
+      "url": "https://news.web.nhk/newsweb/na/nd-20261224de97225",
+      "source": "NHK"
+    },
+    {
+      "category": "国内経済",
+      "title": "日産にトヨタとホンダが提携を打診、ルノーの姿勢が焦点",
+      "summary": "国内大手2社が日産へ提携を打診したと伝えられた。日産の筆頭株主であるルノーがどう対応するかが焦点になる。",
+      "url": "https://news.web.nhk/newsweb/na/nd-20261225de97245",
+      "source": "NHK"
+    },
+    {
+      "category": "国内経済",
+      "title": "成長戦略の実行計画、5年間の官民投資は160兆円程度を想定",
+      "summary": "政府がまとめた実行計画は官民合わせた投資の想定額を示した。どの分野に資金が向かうかは投資を考えるうえでの手がかりになる。",
+      "url": "https://news.web.nhk/newsweb/na/nd-20261224de97134",
+      "source": "NHK"
+    },
+    {
+      "category": "国内社会",
+      "title": "アイリスオーヤマで不正アクセス、最大約875万人分の情報漏えいか",
+      "summary": "不正アクセスで情報が漏れた可能性があると公表された。大丸松坂屋百貨店でも会員のメールアドレスなどが漏れた可能性があり、年末に企業の漏えい公表が相次いでいる。",
+      "url": "https://news.web.nhk/newsweb/na/nd-20261224de97213",
+      "source": "NHK"
+    },
+    {
+      "category": "スタートアップ・テック",
+      "title": "オランダの裁判所、メタのスマートグラス販売禁止を判断",
+      "summary": "オランダの裁判所がメタ社に対し、同社のスマートグラスの販売を禁じる判断を示した。ウェアラブル端末をめぐる知財の争いが広がる動きとして注目される。",
+      "url": "https://news.web.nhk/newsweb/na/nd-20261225de97270",
+      "source": "NHK"
+    },
+    {
+      "category": "スタートアップ・テック",
+      "title": "気象庁がマイクロソフトとアップルを指導、無許可の天気予報で",
+      "summary": "気象庁は、予報業務の許可を受けずに天気予報を提供していたとして両社を指導した。アプリやOSが提供する情報サービスにも法規制が及ぶ例になる。",
+      "url": "https://news.web.nhk/newsweb/na/nd-20261224de97200",
+      "source": "NHK"
+    },
+    {
+      "category": "海外",
+      "title": "「クリスマス停戦」はおおむね順守、ロシアとウクライナの首脳が認識",
+      "summary": "クリスマスに合わせて始まった一時停戦について、両国の首脳はこれまでのところ合意はおおむね守られているとの認識を示した。",
+      "url": "https://news.web.nhk/newsweb/na/nd-20261225de97250",
+      "source": "NHK"
+    }
+  ],
+  "trivia": [
+    {
+      "title": "クリスマス",
+      "body": "12月25日は、イエス・キリストの降誕を祝う日として西洋で広まった。日本のクリスマスケーキは明治期に洋菓子店が売り出したのが始まりとされる。"
+    },
+    {
+      "title": "昭和改元から100年（1926年）",
+      "body": "1926年のこの日に大正天皇が崩御し、元号が昭和に改まった。昭和元年はわずか7日間で、ちょうど100年前の出来事になる。"
+    }
+  ]
+}
