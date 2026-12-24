@@ -629,7 +629,8 @@ def allocate(cands: list[dict]) -> list[dict]:
     """本線は B（配分）。比べるため、A（先着）なら入っていたかも slot_A に残す（12/11 Rihito「どっちも試して」）。"""
     # 12/22 Rihito「まかせる」：寄り天売りは 1 日 2 つまで（12/21 に空き枠が全部寄り天売りで埋まり 5 つとも損切り -91,829 円）。
     # 撤退の線（計 30 件で勝率 30% 未満かつ PF 1.0 未満なら止める）までの措置。5 分けの型は比べるため上限なしのまま
-    chosen_b, chosen_a = choose(cands, "B", cap=EXHAUST_CAP), choose(cands, "A", cap=EXHAUST_CAP)
+    cap = exhaust_cap(cands[0]["date"]) if cands else None
+    chosen_b, chosen_a = choose(cands, "B", cap=cap), choose(cands, "A", cap=cap)
     # 12/11 Rihito「10 枠でも記録して、良ければ切り替え」: 10 枠・同じ業種 3 まで・配分は倍、1 回の損切りは資金の 1%
     # （1 日に失いうる上限は 5 枠×2% と同じ 10%）
     chosen_10 = choose(cands, "B", max_pos=10, per_sector_max=3, quota={k: v * 2 for k, v in QUOTA.items()})
@@ -664,7 +665,16 @@ RISK_10 = 0.01  # 10 枠の型の 1 回あたりのリスク
 # 本線（B・A）で寄り天売りに使える枠の上限。12/22〜 2、12/24〜 0（影の記録だけ）：12/23 時点で 25 戦 4 勝・-242,125 円、
 # 撤退の線（30 件で勝率 30% 未満かつ PF 1 未満）に残り 5 件を全勝しても届かないため（Rihito「まかせる」12/22）。
 # 5 分け・10 枠の比べる記録には残し、再び効き始めたかを数字で見る
-EXHAUST_CAP = {"exhaust": 0}
+EXHAUST_CAP_FROM = [("2026-12-22", 2), ("2026-12-24", 0)]  # 取引日で決める（付け合わせの日ではない）
+
+
+def exhaust_cap(date: str) -> dict | None:
+    """その取引日に本線で寄り天売りに使える枠の上限。12/24 の付け合わせで 12/23 の分に 0 を当ててしまったため、日付で決める。"""
+    cap = None
+    for since, n in EXHAUST_CAP_FROM:
+        if str(date)[:10] >= since:
+            cap = {"exhaust": n}
+    return cap
 CAPITAL_X5, RISK_X5, NOTIONAL_X5 = 1_500_000, 0.01, 300_000  # 寄り天 5 分けの型（12/21〜）
 GAPDOWN_MIN_BREADTH = 31
 PANIC_MIN_BREADTH = 11
@@ -847,6 +857,7 @@ def cmd_catchup(days: int = 10) -> None:
     """
     ledger = PAPER / "ledger.csv"
     remove_late_rows()
+    fix_cap_1223()
     done, settled_days = set(), set()
     if ledger.exists():
         old = pd.read_csv(ledger, dtype=str)
@@ -882,6 +893,27 @@ def cmd_catchup(days: int = 10) -> None:
         cmd_settle(day_s, partial_ok=True)
     if not found:
         print("遅れて付け合わせる日はありません")
+
+
+def fix_cap_1223() -> None:
+    """12/23 の寄り天売り（その日の上限は 2）が、12/24 の付け合わせで上限 0 を当てられ影になった分を本線に戻す（1 回だけ効く）。"""
+    ledger = PAPER / "ledger.csv"
+    if not ledger.exists():
+        return
+    df = pd.read_csv(ledger, dtype=str)
+    m = ((df["date"] == "2026-12-23") & (df["strategy"] == "exhaust") & (df["entered"] == "True")
+         & (df["shadow"] == "True") & (df.get("note", "") == "枠の上限（手法ごとの配分）で見送り"))
+    real = ((df["date"] == "2026-12-23") & (df["strategy"] == "exhaust") & (df["entered"] == "True") & (df["shadow"] != "True")).sum()
+    idx = list(df.index[m])[: max(0, 2 - int(real))]
+    if not idx:
+        return
+    df.loc[idx, "shadow"] = "False"
+    df.loc[idx, "note"] = ""
+    if "slot_B" in df.columns:
+        df.loc[idx, "slot_B"] = "True"
+    df.to_csv(ledger, index=False, encoding="utf-8")
+    for i in idx:
+        print(f"★ 12/23 の寄り天売り {df.at[i, 'code']}（{df.at[i, 'pnl_yen']} 円）を本線に戻しました（その日の上限は 2 だったため）")
 
 
 def remove_late_rows() -> None:
