@@ -25,7 +25,8 @@ def main() -> None:
         if len(real):
             last = real["date"].max()
             day = real[real["date"] == last]
-            lines.append(f"{last}: {int(day['yen'].sum()):+,} 円（{len(day)} 件）／累計 {int(real['yen'].sum()):+,} 円")
+            md = f"{int(last[5:7])}/{int(last[8:10])}"
+            lines.append(f"答え合わせ {md} 分：{int(day['yen'].sum()):+,} 円（{len(day)} 件）／累計 {int(real['yen'].sum()):+,} 円")
     ib = PAPER / "index_bucket.csv"
     if ib.exists():
         b = pd.read_csv(ib)
