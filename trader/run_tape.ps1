@@ -35,7 +35,7 @@ function Show-Toast([string]$title, [string]$body) {
         $t = [Security.SecurityElement]::Escape($title)
         $b = (($body -split "`r?`n") | ForEach-Object { "<text>$([Security.SecurityElement]::Escape($_))</text>" }) -join ""
         $xml = New-Object Windows.Data.Xml.Dom.XmlDocument
-        $xml.LoadXml("<toast><visual><binding template='ToastGeneric'><text>$t</text>$b</binding></visual></toast>")
+        $xml.LoadXml("<toast scenario='reminder'><visual><binding template='ToastGeneric'><text>$t</text>$b</binding></visual><actions><action content='閉じる' arguments='dismiss' activationType='system'/></actions></toast>")
         $app = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'
         [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($app).Show([Windows.UI.Notifications.ToastNotification]::new($xml))
     } catch { Write-Host "通知を出せませんでした: $_" }
@@ -54,7 +54,7 @@ Start-Job -ArgumentList $PSScriptRoot, $log -ScriptBlock {
             [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
             [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null
             $xml = New-Object Windows.Data.Xml.Dom.XmlDocument
-            $xml.LoadXml("<toast><visual><binding template='ToastGeneric'><text>株の自動処理：楽天につながっていません</text><text>マーケットスピード II に PIN でログインしてください（板と歩み値の記録のため）</text></binding></visual></toast>")
+            $xml.LoadXml("<toast scenario='reminder'><visual><binding template='ToastGeneric'><text>株の自動処理：楽天につながっていません</text><text>マーケットスピード II に PIN でログインしてください（板と歩み値の記録のため）</text></binding></visual><actions><action content='閉じる' arguments='dismiss' activationType='system'/></actions></toast>")
             $app = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'
             [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($app).Show([Windows.UI.Notifications.ToastNotification]::new($xml))
         } catch { }
