@@ -1,0 +1,99 @@
+{
+  "date": "2026-12-28",
+  "generated_at": "2026-12-28T07:52:59+09:00",
+  "risk": {
+    "level": "neutral",
+    "reason": "25日の米国市場はクリスマスで休場で新しい手掛かりに乏しく、日経225先物の夜間終値60,240円は現物終値60,245円とほぼ同水準で、半導体規制・ホルムズ情勢の警戒と12月末の権利取り需要が打ち消し合っている。"
+  },
+  "sectors": [
+    {
+      "sector": "電気機器",
+      "score": -1,
+      "reason": "トランプ大統領が27日、対中半導体輸出規制法案に署名はしないが成立は容認すると表明して成立がほぼ確実になり、製造装置の対中販売規制を同盟国に迫る条項と中国の対抗措置（レアアース規制の強化検討）が半導体・製造装置株の重荷になる（ただし25日にすでに半導体関連は売られており、織り込みが進んだ面はある）。"
+    },
+    {
+      "sector": "銀行業",
+      "score": 1,
+      "reason": "日銀が12月会合で政策金利を1.50%へ引き上げ、25日発表の東京都区部コアCPIも前年比3.1%へ加速し、国内10年債利回りが2.720%にあるなかで8:50に「主な意見」が公表されるため、金利上昇が利ざや改善期待を支える（コアCPIは予想3.2%を下回っており、「主な意見」が慎重なら逆に振れる）。"
+    }
+  ],
+  "events_today": [
+    "08:50 日銀金融政策決定会合における主な意見（12月17・18日分）",
+    "08:50 11月鉱工業生産（予想5.2%、前回-0.9%）",
+    "08:50 11月小売売上高（予想2.5%、前回3.6%）",
+    "22:30 米11月卸売在庫（予想0.7%、前回1.0%）",
+    "24:30 米12月ダラス連銀製造業景況指数（予想5.3、前回6.8）",
+    "12月末基準の配当・優待の権利付き最終売買日",
+    "決算: クスリのアオキHD、ウェザーニューズ、アンドエスティHD、三陽商会など10社",
+    "英国・オセアニア市場は休場（ボクシングデーの振替休日）"
+  ],
+  "highlights": [
+    "25日の米国市場は休場で、直近24日の終値はS&P500が7,430.93（+0.71%）、ナスダックが25,187.15（+0.63%）、SOX指数が9,743.3（-0.90%）だった。",
+    "トランプ大統領は27日、対中半導体輸出規制法案に署名しないが成立は認めると表明し、24日の「署名する」から姿勢を変えた。",
+    "イランは26日、ホルムズ海峡付近でタンカー4隻が触雷したと主張したが第三者の確認はなく、24日のWTI原油終値は80.93ドルで、週明けの原油の反応はまだ確認できていないため鉱業などには点数を付けていない。",
+    "25日の日経平均は60,245.04円（-370.35円）と反落し、東証プライムの売買代金は4兆3,252億円と今年最低で、少ない売買でも値が振れやすい。",
+    "ドル円は7時半時点で161.89円と前週末からほぼ横ばいで、162円台では介入警戒がある。"
+  ],
+  "sources": [
+    {
+      "title": "日本インタビュ新聞社: 本日の東京株式市場見通し（12月28日）",
+      "url": "https://www.media-ir.com/news/?p=192973"
+    },
+    {
+      "title": "株探: 米国市場データ クリスマスのため休場",
+      "url": "https://s.kabutan.jp/news/n202612280019/"
+    },
+    {
+      "title": "株探: 今日の注目スケジュール",
+      "url": "https://s.kabutan.jp/news/n202612280011/"
+    },
+    {
+      "title": "株探: 本日の決算発表予定",
+      "url": "https://s.kabutan.jp/news/n202612280008/"
+    },
+    {
+      "title": "株探: 東京株式（大引け）12月25日",
+      "url": "https://s.kabutan.jp/news/n202612250965/"
+    },
+    {
+      "title": "CNBC: Trump says he will let export-control bill become law without his signature",
+      "url": "https://www.cnbc.com/2026/12/27/trump-chip-export-control-bill.html"
+    },
+    {
+      "title": "Yahoo Finance: Trump won't sign chip export control bill",
+      "url": "https://finance.yahoo.com/markets/article/trump-wont-sign-chip-export-control-bill-saying-it-does-serious-damage-to-us-china-relations-221512574.html"
+    },
+    {
+      "title": "Yahoo!ニュース（ロイター）: 中国、レアアース規制強化検討",
+      "url": "https://news.yahoo.co.jp/articles/8d8858ba520daabc90f2d6ef71b1f8ae9767b3c4"
+    },
+    {
+      "title": "Company Chronicle: The Nightcap, December 26, 2026",
+      "url": "https://thecompanychronicle.com/story/the-nightcap-december-26-2026"
+    },
+    {
+      "title": "Company Chronicle: Week ahead for futures traders",
+      "url": "https://thecompanychronicle.com/story/week-ahead-for-futures-traders-december-27-2026"
+    },
+    {
+      "title": "みんかぶFX: クリスマス明けのドル円は161.90円前後",
+      "url": "https://fx.minkabu.jp/news/388156"
+    },
+    {
+      "title": "外為どっとコム: ドル円午前の為替予想（12月28日）",
+      "url": "https://www.gaitame.com/media/entry/2026/12/28/073542"
+    },
+    {
+      "title": "外為どっとコム: 来週の日経平均見通し（12/28～12/30）",
+      "url": "https://www.gaitame.com/media/entry/2026/12/25/163956"
+    },
+    {
+      "title": "TBL Advisory: 週間金融市場展望（12月28日-1月1日）",
+      "url": "https://tbladvisory.com/2026122801weekly/"
+    },
+    {
+      "title": "Investing.com: PHLX Semiconductor Historical Data",
+      "url": "https://www.investing.com/indices/phlx-semiconductor-historical-data"
+    }
+  ]
+}
