@@ -1,0 +1,90 @@
+{
+  "date": "2026-12-29",
+  "generated_at": "2026-12-29T07:51:50+09:00",
+  "risk": {
+    "level": "neutral",
+    "reason": "日経225先物の夜間終値は60,750円と前日清算値比690円高で買い戻し先行が見込まれる一方、米国のキューバ攻撃と対中半導体規制で米主要3指数は小幅安、VIXは15.43（+0.61）へ上昇し、ドル円162円台後半では介入警戒もあるため強弱が打ち消し合っている。"
+  },
+  "sectors": [
+    {
+      "sector": "電気機器",
+      "score": 1,
+      "reason": "28日のSOX指数が9,825.0（+0.84%）と反発し、日本株ADRも東京エレクトロン+2.75%、村田製作所+2.12%と東証終値を上回り、円安も支えになる（ただし対中半導体輸出規制法案の成立見通しと中国の対抗措置への警戒は残り、戻り売りが出やすい）。"
+    },
+    {
+      "sector": "輸送用機器",
+      "score": 1,
+      "reason": "ドル円が28日のNY終値で162.73円（+0.84円）、一時162.91円と7月30日以来の円安水準になり輸出採算の改善期待につながる（ADRはトヨタ+0.42%、ホンダ+0.74%と小幅高にとどまり、為替介入があれば逆に振れる）。"
+    },
+    {
+      "sector": "鉱業",
+      "score": -1,
+      "reason": "28日のWTI原油が79.89ドル（-1.3%）と3日続落し、ドル高と2027年の供給過剰見通しが重しになる（ホルムズ海峡の緊張は続いており、報道次第で急反発しうる）。"
+    }
+  ],
+  "events_today": [
+    "12月末基準の配当・優待の権利落ち日（配当落ち分だけ指数・個別株が下がって見える点に注意）",
+    "日銀 11月の貸出約定平均金利",
+    "決算: ピックルスHD（第3四半期）",
+    "23:00 米10月FHFA住宅価格指数（予想0.1%、前回0%）、23:00 米10月主要20都市住宅価格指数（予想2.40%、前回2.56%）",
+    "米7年国債入札",
+    "明日30日は大納会、FOMC議事録（12月分）は米国時間30日14時に公表予定"
+  ],
+  "highlights": [
+    "28日の米国株はS&P500が7,418.97（-0.16%）、ナスダックが25,090.63（-0.38%）、ダウが50,481.92ドル（-0.11%）と小幅安で、SOX指数は9,825.0（+0.84%）と逆行高だった。",
+    "米国がキューバの軍事施設を攻撃し、有事のドル買いでドル円は162.73円まで円安が進んだが、原油や株の反応は限られた。",
+    "トランプ大統領が対中半導体規制法案の成立を容認し、来年初めに自動成立する見通しで、中国のレアアース規制強化への警戒から米レアアース関連株が上昇した。",
+    "28日の日経平均は59,947.27円（-297.77円）と6万円を割ったが、TOPIXは3,916.57（+0.14%）と反発し、33業種中25業種が上昇した。",
+    "米10年債利回りは5.025%でほぼ横ばい、東証プライムの売買代金は5兆1,176億円と少なく、値が振れやすい。"
+  ],
+  "sources": [
+    {
+      "title": "日本インタビュ新聞社: 本日の東京株式市場見通し（12月29日）",
+      "url": "https://www.media-ir.com/news/?p=193112"
+    },
+    {
+      "title": "株探: 米国市場データ（12月28日）",
+      "url": "https://s.kabutan.jp/news/n202612290099/"
+    },
+    {
+      "title": "株探: 米国株概況（12月28日）",
+      "url": "https://s.kabutan.jp/news/n202612290057/"
+    },
+    {
+      "title": "株探: 日本株ADR・円換算終値",
+      "url": "https://s.kabutan.jp/news/n202612290102/"
+    },
+    {
+      "title": "株探: 日経平均 大引け（12月28日）",
+      "url": "https://s.kabutan.jp/news/n202612281009/"
+    },
+    {
+      "title": "株探: 今日の注目スケジュール",
+      "url": "https://s.kabutan.jp/news/n202612290056/"
+    },
+    {
+      "title": "株探: 本日の経済スケジュール",
+      "url": "https://s.kabutan.jp/news/n202612290051/"
+    },
+    {
+      "title": "日本経済新聞: 東証大引け（12月28日）",
+      "url": "https://www.nikkei.com/article/DGXZQOFL282B30Y6A221C2000000/"
+    },
+    {
+      "title": "マイフォレックス: NYマーケットダイジェスト・28日",
+      "url": "https://myforex.com/ja/news/dzh261229058.html"
+    },
+    {
+      "title": "Rigzone: Crude Falls as Stronger Dollar Limits Gains",
+      "url": "https://www.rigzone.com/news/crude_falls_as_stronger_dollar_limits_gains-28-dec-2026-185416-article"
+    },
+    {
+      "title": "Company Chronicle: Stocks close lower on Cuba and China curbs",
+      "url": "https://thecompanychronicle.com/story/stocks-close-chip-index-rises-cuba-china-curbs-december-28-2026"
+    },
+    {
+      "title": "Investing.com: PHLX Semiconductor Historical Data",
+      "url": "https://www.investing.com/indices/phlx-semiconductor-historical-data"
+    }
+  ]
+}
