@@ -1,0 +1,86 @@
+{
+  "date": "2026-12-30",
+  "generated_at": "2026-12-30T07:52:20+09:00",
+  "risk": {
+    "level": "neutral",
+    "reason": "SOX指数の-1.94%と米10年債利回り5.06%への上昇は重しだが、S&P500は-0.34%、VIXは15.52（+0.09）と動揺は小さく、日経225先物の夜間終値も60,700円（前日清算値比230円安）と小幅安にとどまるため中立とみる。"
+  },
+  "sectors": [
+    {
+      "sector": "電気機器",
+      "score": -1,
+      "reason": "29日のSOX指数が9,634.7（-1.94%）と反落し、中国CXMTとの競争懸念や対中半導体規制を背景にマイクロンが4%超下げ、日本株ADRも東京エレクトロン-1.79%、村田製作所-1.07%と東証終値を下回った（前日の東京で半導体株が大きく買われた反動も出やすい）。"
+    },
+    {
+      "sector": "情報・通信業",
+      "score": -1,
+      "reason": "ソフトバンクグループのADRが東証終値比-2.81%と下げ、米国でもAlphabetがGemini関連のサイバー攻撃公表で-1.59%となり通信サービス株が業種別で最も下げた（NTT+0.33%、KDDI-0.12%と通信株への影響は小さく、AI投資関連に偏った逆風）。"
+    }
+  ],
+  "events_today": [
+    "大納会（年内最終売買日、取引は15:30まで。次の取引日は2027年1月4日の大発会）",
+    "19:00 外国為替平衡操作の実施状況（為替介入実績）",
+    "18:00 ユーロ圏11月マネーサプライM3",
+    "23:45 米12月シカゴPMI",
+    "31日0:30 米週間石油在庫統計",
+    "31日4:00 FOMC議事要旨（12月8〜9日開催分）",
+    "国内主要企業の決算発表は確認できず"
+  ],
+  "highlights": [
+    "29日の米国株はS&P500が7,393.40（-0.34%）、ナスダックが24,936.33（-0.61%）、ダウが50,455.94ドル（-0.05%）と続落し、SOX指数は9,634.7（-1.94%）と下げが目立った。",
+    "米7年債入札の不調と追加利上げ観測で米10年債利回りは5.06%（+0.04ポイント）へ上昇し、ハイテク株の重しになった。",
+    "ドル円は162.76円（+0.03円）とほぼ横ばいで、円安水準は続くが新たな材料には乏しい。",
+    "WTI原油は78.93ドル（-0.96ドル）と4日続落した一方、米国のエネルギー株は+1.3%と上昇しており、資源関連は強弱が分かれるため点数は付けていない。",
+    "29日の日経平均は60,755.81円（+808.54円）と3日ぶりに反発して高値引けし、33業種中27業種が上昇、非鉄金属・海運業・機械が上位だったため、きょうは利益確定売りと年末の薄商いによる振れに注意。"
+  ],
+  "sources": [
+    {
+      "title": "株探: 米国株概況（12月29日）",
+      "url": "https://s.kabutan.jp/news/n202612300064/"
+    },
+    {
+      "title": "株探: 29日の米国市場ダイジェスト",
+      "url": "https://s.kabutan.jp/news/n202612300111/"
+    },
+    {
+      "title": "株探: 日経225先物 夜間取引終値",
+      "url": "https://s.kabutan.jp/news/n202612300056/"
+    },
+    {
+      "title": "株探: 恐怖指数（VIX）",
+      "url": "https://s.kabutan.jp/news/n202612300066/"
+    },
+    {
+      "title": "株探: 日本株ADR・円換算終値",
+      "url": "https://s.kabutan.jp/news/n202612300113/"
+    },
+    {
+      "title": "株探: 本日の経済スケジュール",
+      "url": "https://s.kabutan.jp/news/n202612300059/"
+    },
+    {
+      "title": "OANDA: NYマーケットダイジェスト・29日",
+      "url": "https://www.oanda.jp/lab-education/market_news/mn_1051185_202612300715/"
+    },
+    {
+      "title": "Investing.com: PHLX Semiconductor Historical Data",
+      "url": "https://www.investing.com/indices/phlx-semiconductor-historical-data"
+    },
+    {
+      "title": "TheStreet Pro: Stock Market Today December 29, 2026",
+      "url": "https://pro.thestreet.com/stock-market-today/2026-12-29"
+    },
+    {
+      "title": "Yahoo Finance: Stock market today, December 29",
+      "url": "https://finance.yahoo.com/markets/live/stock-market-today-tuesday-december-29-dow-sp-500-nasdaq-123917494.html"
+    },
+    {
+      "title": "財経新聞: 日経平均は大幅反発（12月29日）",
+      "url": "https://www.zaikei.co.jp/article/20261229/884927.html"
+    },
+    {
+      "title": "ToMO Blog: 12月29日の日本株まとめ",
+      "url": "https://tomokutchi.hatenablog.com/entry/kessan-20261229"
+    }
+  ]
+}
