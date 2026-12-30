@@ -329,7 +329,11 @@ def wide_bars(code: str) -> pd.DataFrame:
     return out
 
 
-def wide_exhaust_signals(date: pd.Timestamp, expected: pd.Timestamp, known: set[str]) -> list[dict]:
+WIDE_PANIC_FROM = "2027-01-04"  # 12/30 Rihito「検索範囲を広げよう」：急落の戻りも約 880 銘柄に（10 年の検証と同じ範囲）
+
+
+def wide_exhaust_signals(date: pd.Timestamp, expected: pd.Timestamp, known: set[str], buy_ok: bool = True,
+                         earn: set | None = None) -> list[dict]:
     """寄り天売りだけ、売買の多い全銘柄（20 日平均の売買代金 5 億円以上・前日終値 200 円以上）に広げる。
     ルール（前日 +5%、寄りが +1% 以上、荒さ 3.9% 以上、損切り 3%、引けで手仕舞い）は同じ。universe=new で記録する。"""
     if date < pd.Timestamp(WIDE_EXHAUST_FROM):
@@ -347,10 +351,12 @@ def wide_exhaust_signals(date: pd.Timestamp, expected: pd.Timestamp, known: set[
         print(f"★ 寄り天売りの広い監視：銘柄の一覧が作れませんでした（{e}）")
         return []
     sectors = _issue_sectors()
+    turn = dict(zip(uni["code"].astype(str).str.strip(), pd.to_numeric(uni.get("turnover_oku", pd.Series(99, index=uni.index)), errors="coerce").fillna(99)))
     out, stale, split_bad, n = [], 0, 0, 0
     for code in uni["code"].astype(str).str.strip():
         if code in known or code == "1306":
             continue
+        tag = "wide5" if turn.get(code, 99) >= 5 else "wide1"  # 売買代金 5 億円以上か、1〜5 億円か
         try:
             d = wide_bars(code)
         except Exception:
@@ -377,7 +383,27 @@ def wide_exhaust_signals(date: pd.Timestamp, expected: pd.Timestamp, known: set[
             split_bad += 1
             continue
         chg = prev_close / base_prev - 1
-        if chg < EXHAUST:
+        if date >= pd.Timestamp(WIDE_PANIC_FROM) and len(d) >= 25 and not d.attrs.get("split_bad"):
+            v = vol20(d)
+            SECTORS.setdefault(code, sectors.get(code, ""))
+            dev = prev_close / d["close"].iloc[-25:].mean() - 1
+            if dev <= PANIC_DEVIATION:
+                skip_note = (TOPIX_SKIP_NOTE if not buy_ok else
+                             f"荒さ {v:.1f}% < {PANIC_MIN_VOL} で見送り" if v < PANIC_MIN_VOL else None)
+                out.append({**({"shadow": True, "note": skip_note} if skip_note else {}), "vol20": round(v, 2),
+                            "date": date.strftime("%Y-%m-%d"), "code": code, "strategy": "panic", "side": 1,
+                            "basis_date": f"{expected:%Y-%m-%d}", "universe": tag,
+                            "reason": f"25日線から {dev * 100:.1f}%（広げた銘柄）", "trigger": round(prev_close * (1 + PANIC_GAP), 1),
+                            "priority": 1 + abs(dev), "prev_close": prev_close, "stop_pct": PANIC_STOP})
+            else:  # 窓下げの買い（急落の条件の銘柄は急落の戻りで扱う。選別銘柄と同じ）
+                skip_note = (TOPIX_SKIP_NOTE if not buy_ok else EARNINGS_NOTE if earn and code in earn else None)
+                out.append({"date": date.strftime("%Y-%m-%d"), "code": code, "prev_close": prev_close,
+                            "basis_date": expected.strftime("%Y-%m-%d"), "vol20": round(v, 2), "universe": tag,
+                            **({"shadow": True, "note": skip_note} if skip_note else {}), "earn_checked": earn is not None,
+                            "strategy": "gapdown", "side": 1, "reason": "寄りで -3% 以上の窓下げなら（広げた銘柄）",
+                            "trigger": round(prev_close * (1 + GAPDOWN), 1), "priority": 0.9, "stop_pct": GAPDOWN_STOP,
+                            "conditional": True})
+        if chg < EXHAUST or tag != "wide5":  # 寄り天売りは今までどおり 5 億円以上だけ
             continue
         v = vol20(d)
         SECTORS.setdefault(code, sectors.get(code, ""))
@@ -388,7 +414,8 @@ def wide_exhaust_signals(date: pd.Timestamp, expected: pd.Timestamp, known: set[
                     "reason": f"前日 {chg * 100:+.1f}% の大陽線／寄りが {prev_close * (1 + EXHAUST_MIN_GAP):,.1f} 円以上なら（広げた銘柄）",
                     "trigger": round(prev_close * (1 + EXHAUST_MIN_GAP), 1), "trigger_dir": "above",
                     "priority": 0.5 + chg, "stop_pct": EXHAUST_STOP})
-    print(f"寄り天売りの広い監視：{n} 銘柄を確認、候補 {len(out)}"
+    n_by = {k: sum(1 for o in out if o["strategy"] == k) for k in ("exhaust", "panic", "gapdown")}
+    print(f"広い監視：{n} 銘柄を確認、寄り天売りの候補 {n_by['exhaust']}・急落の戻りの候補 {n_by['panic']}・窓下げの見張り {n_by['gapdown']}"
           + (f"（前営業日の足がない {stale}）" if stale else "") + (f"（分割などで基準が合わず除外 {split_bad}）" if split_bad else ""))
     return out
 
@@ -453,8 +480,8 @@ def broad_signals(date: pd.Timestamp, skip: set[str], expected: pd.Timestamp | N
                         "trigger": round(prev_close * (1 + EXHAUST_MIN_GAP), 1), "trigger_dir": "above", "priority": 0.5 + chg, "stop_pct": EXHAUST_STOP})
     if stale:
         print(f"（選別銘柄のうち {stale} 銘柄は前営業日 {expected:%Y-%m-%d} の日足がなく、シグナルを出していません）")
-    known = set(sectors)
-    out += wide_exhaust_signals(date, expected, known)
+    known = set(sectors) | set(SECTORS) | set(skip)
+    out += wide_exhaust_signals(date, expected, known, buy_ok, earn)
     return out
 
 
@@ -690,6 +717,8 @@ def market_breadth(date: pd.Timestamp) -> dict | None:
         print(f"全体の売られ方を数える一覧（{up.name}）がありません")
         return None
     uni = pd.read_csv(up, dtype={"code": str})
+    if "turnover_oku" in uni.columns:  # 数えるのは 5 億円以上だけ（線はこの範囲で決めた）
+        uni = uni[pd.to_numeric(uni["turnover_oku"], errors="coerce") >= 5]
     snap = None
     for label in ("0906", "0920"):  # 9:06 の記録を優先（本番で判断できる時刻に近い）。寄りが付いていない銘柄が多ければ 9:20
         p = DATA_DIR / "open_snapshot" / f"{date:%Y%m%d}_{label}.csv"
@@ -1036,10 +1065,11 @@ def cmd_summary() -> None:
             total = pd.to_numeric(t[yen], errors="coerce").sum() if yen in t.columns else 0
             print(f"  {name}: {len(t)} 回、合計 {total:+,.0f} 円、PF {pf_s}")
     if "universe" in df.columns:
-        ex = df[(df["strategy"] == "exhaust") & df["universe"].notna()]
+        ex = df[df["strategy"].isin(["exhaust", "panic", "gapdown"])].copy()
+        ex["universe"] = ex["universe"].fillna("old")
         if len(ex):
-            g = ex.groupby("universe")["pnl_pct"]
-            print("\n■ 寄り天売り：前からの銘柄（old）と 12/15 に広げた銘柄（new）")
+            g = ex.groupby(["strategy", "universe"])["pnl_pct"]
+            print("\n■ 前からの銘柄（old）と広げた銘柄（寄り天売り new は 12/15〜。1/4〜 急落・窓下げの wide5 = 売買代金 5 億円以上、wide1 = 1〜5 億円）")
             print(pd.DataFrame({"回数": g.size(), "勝率%": g.apply(lambda x: (x > 0).mean() * 100).round(1),
                                 "平均%": g.mean().round(3)}).to_string())
     ex = df[df["strategy"] == "exhaust"].copy()

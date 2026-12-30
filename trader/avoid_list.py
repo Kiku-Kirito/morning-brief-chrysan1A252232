@@ -89,7 +89,7 @@ def daily_bars(code: str, eod: pd.DataFrame | None = None) -> pd.DataFrame:
     return d
 
 
-def universe(asof: pd.Timestamp, min_price: float = MIN_PRICE) -> pd.DataFrame:
+def universe(asof: pd.Timestamp, min_price: float = MIN_PRICE, min_turnover: float = MIN_TURNOVER) -> pd.DataFrame:
     rows = []
     eod = load_eod(before=asof)
     codes = {p.stem for p in (DATA_DIR / "jq_daily").glob("*.csv")} | set(eod["コード"].unique() if len(eod) else [])
@@ -101,7 +101,7 @@ def universe(asof: pd.Timestamp, min_price: float = MIN_PRICE) -> pd.DataFrame:
             continue
         c, v = pd.to_numeric(d["終値"], errors="coerce"), pd.to_numeric(d["出来高"], errors="coerce")
         turnover = float((c * v).tail(20).mean())
-        if turnover >= MIN_TURNOVER and c.iloc[-1] >= min_price:
+        if turnover >= min_turnover and c.iloc[-1] >= min_price:
             rows.append({"code": code, "last_date": d["日付"].iloc[-1], "close": float(c.iloc[-1]),
                          "avg_vol20": float(v.tail(20).mean()), "turnover_oku": round(turnover / 1e8, 1),
                          # 朝の「全体の売られ方」を数えるための値（前日まで）: 25 日線からの乖離と、20 日の荒さ（%）
@@ -112,11 +112,15 @@ def universe(asof: pd.Timestamp, min_price: float = MIN_PRICE) -> pd.DataFrame:
 
 def write_open_universe(asof: pd.Timestamp) -> Path:
     """寄り付きの記録（tape_recorder）と、窓下げ・急落の「全体の売られ方」の数え方に使う銘柄の一覧。
-    検証と同じく、前日までの 20 日平均の売買代金 5 億円以上の普通株（株価の下限なし）。"""
-    u = universe(asof, min_price=0)
+    検証と同じく、前日までの 20 日平均の売買代金 5 億円以上の普通株（株価の下限なし）。
+    1/4 からは、急落の戻り・窓下げの買いの対象を 1 億円以上に広げるため（12/30 Rihito 了承、10 年で 1〜5 億円も
+    前半・後半とも PF 1.15〜1.43）、1 億円以上を載せる。「全体の売られ方」を数えるのは今までどおり 5 億円以上だけ
+    （turnover_oku 列で分ける。線 31・11 は 5 億円以上で決めたため）。"""
+    u = universe(asof, min_price=0, min_turnover=1e8)
     path = REPORTS / f"open_universe_{asof:%Y%m%d}.csv"
     REPORTS.mkdir(exist_ok=True)
-    u[["code", "close", "dev25", "vol20"]].to_csv(path, index=False, encoding="utf-8")
+    cols = [c for c in ["code", "close", "dev25", "vol20", "turnover_oku"] if c in u.columns]
+    u[cols].to_csv(path, index=False, encoding="utf-8")
     return path
 
 
