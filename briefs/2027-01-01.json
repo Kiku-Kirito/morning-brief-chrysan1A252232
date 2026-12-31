@@ -1,0 +1,95 @@
+{
+  "date": "2027-01-01",
+  "generated_at": "2027-01-01T07:45:00+09:00",
+  "headline": "元日の東京は最高16℃の暖かさだが午後は雨と強風に注意。日米市場は休場、米株は年末に4日続落",
+  "weather": {
+    "area": "東京・新宿区周辺",
+    "summary": "晴れ一時雨、午後は強風",
+    "high": 16,
+    "low": 4,
+    "periods": [
+      { "label": "朝", "time": "6–9時", "weather": "曇りのち晴れ", "icon": "cloud-sun", "temp": 5, "pop": null },
+      { "label": "昼", "time": "12–15時", "weather": "晴れ", "icon": "sun", "temp": 15, "pop": 50 },
+      { "label": "夕方", "time": "15–18時", "weather": "晴れ一時雨", "icon": "cloud-sun", "temp": null, "pop": 50 },
+      { "label": "夜", "time": "18–24時", "weather": "晴れ", "icon": "sun", "temp": null, "pop": null }
+    ],
+    "advice": "朝は4〜5℃と冷えますが、昼は15℃前後まで上がり薄手のジャケットで足ります。午後は雨が降る可能性があり、強風注意報も出ているので折りたたみ傘があると安心です。夜は2℃近くまで下がり、明日2日は気温が急降下します。",
+    "source": { "title": "tenki.jp 新宿区の天気", "url": "https://tenki.jp/forecast/3/16/4410/13104/1hour.html" }
+  },
+  "market": {
+    "as_of": "米国株は12/31(木) 終値。日本株は12/30(水) 大納会の終値のまま（1/1は休場）",
+    "indices": [
+      { "name": "日経平均", "value": 61060.46, "change": 304.65, "change_pct": 0.5 },
+      { "name": "TOPIX", "value": 3981.45, "change": 24.83, "change_pct": 0.63 },
+      { "name": "S&P500", "value": 7265.61, "change": -65.83, "change_pct": -0.9 },
+      { "name": "ナスダック", "value": 24493.17, "change": -236.65, "change_pct": -0.96 },
+      { "name": "ダウ", "value": 49520.78, "change": -441.73, "change_pct": -0.88 }
+    ],
+    "fx": [
+      { "name": "ドル円", "value": null, "change": null, "change_pct": null }
+    ],
+    "highlights": [
+      "米国株は大納会の12/31も下落し、ダウは4日続落。S&P500は年間で約6%上昇したが、3年続いた2桁上昇は途切れた。",
+      "米10年債利回りは5%台で高止まりし、FRBは9月と12月に利上げ。2027年もさらに2〜3回の利上げが見込まれ、株の重荷になっている。",
+      "AI関連株の調整が続き、エヌビディアの下落がS&P500の重しになった。"
+    ],
+    "today": [
+      "日本・米国の株式市場はともに元日で休場。",
+      "東京証券取引所は1/4(月)が大発会。",
+      "米国市場は1/4(月)から通常取引を再開。"
+    ],
+    "sources": [
+      { "title": "Yahoo Finance: Stocks slide to end a bumpy 2026", "url": "https://finance.yahoo.com/markets/stocks/articles/stocks-slide-end-bumpy-2026-215406862.html" },
+      { "title": "共同通信（Yahoo!ニュース）NY株4日続落、441ドル安", "url": "https://news.yahoo.co.jp/articles/1049e1a990a277174a17736194444ba8fe06b9d1" },
+      { "title": "OANDA NYダウ見通し（12/30終値の背景）", "url": "https://www.oanda.jp/lab-education/market_news/report_us30_20261231/" }
+    ]
+  },
+  "news": [
+    {
+      "category": "国内社会",
+      "title": "首相が年頭所感　不安を希望に変え",
+      "summary": "高市首相は2027年の年頭所感で、国民の不安を未来への希望に変えていくことを新年の誓いとすると述べた。読売新聞は「責任ある積極財政元年」の方針が示されたと伝えている。",
+      "url": "https://news.yahoo.co.jp/pickup/6608389",
+      "source": "FNNプライムオンライン"
+    },
+    {
+      "category": "国内社会",
+      "title": "三が日　北海道～北陸で大雪の恐れ",
+      "summary": "元日から3日にかけて強い冬型の気圧配置が続き、北海道から北陸では大雪や猛ふぶきのおそれがある。道路の通行止めなど交通障害に警戒が必要で、帰省やUターンの経路見直しも呼びかけられている。",
+      "url": "https://news.yahoo.co.jp/pickup/6608399",
+      "source": "日本気象協会 tenki.jp"
+    },
+    {
+      "category": "国内経済",
+      "title": "スバル、国内向け「インプレッサ」を2027年夏に生産終了",
+      "summary": "スバルは国内仕様のインプレッサの生産を2027年夏ごろに終えると発表した。新車市場でSUVへ需要が移るなか、35年の歴史に区切りをつける。海外での販売は続き、国内のエントリー車はクロストレックとなる。",
+      "url": "https://news.yahoo.co.jp/pickup/6608391",
+      "source": "日刊自動車新聞"
+    },
+    {
+      "category": "海外",
+      "title": "キューバ攻撃の根拠、証拠は乏しく",
+      "summary": "トランプ米大統領は攻撃の根拠としてキューバのミサイル開発を挙げたが、ロイターが関係者3人から得た情報では、米情報機関の分析はこの主張を裏付けていないという。",
+      "url": "https://news.yahoo.co.jp/pickup/6608377",
+      "source": "ロイター"
+    },
+    {
+      "category": "海外",
+      "title": "カシミールで大規模雪崩、65人死亡",
+      "summary": "インド当局は12/31、インド側カシミールの遠隔の村で大規模な雪崩があり少なくとも65人が死亡したと明らかにした。生存者が通信できる場所に着くまで通報できず、被害の判明が遅れた。",
+      "url": "https://news.yahoo.co.jp/pickup/6608378",
+      "source": "ロイター"
+    },
+    {
+      "category": "スタートアップ・テック",
+      "title": "大手テックを辞めてAIで起業した創業者たちが直面する収益化の壁",
+      "summary": "AIの進歩で製品は作りやすくなった一方、競合や見込み客も同じツールで似た製品を作れるため、有料顧客の獲得は容易ではない。創業者たちは、顧客が本当に対価を払いたいものの見極めが重要だと語る。",
+      "url": "https://businessinsider.jp/article/2612-former-tech-workers-build-ai-startups-products-seek-customers",
+      "source": "Business Insider Japan"
+    }
+  ],
+  "trivia": [
+    { "title": "元日", "body": "1月1日は国民の祝日「元日」で、年のはじめを祝う日。1948年制定の祝日法に定められている。" },
+    { "title": "ユーロ導入（1999年）", "body": "1999年1月1日、欧州連合の11カ国で単一通貨ユーロが導入された。当初は銀行間取引などの決済用で、紙幣と硬貨の流通は2002年から。" }
+  ]
+}
