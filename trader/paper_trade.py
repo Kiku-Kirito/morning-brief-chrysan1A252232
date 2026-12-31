@@ -725,9 +725,17 @@ def market_breadth(date: pd.Timestamp) -> dict | None:
         if p.exists():
             s = pd.read_csv(p, dtype={"コード": str})
             s["o"], s["pc"] = pd.to_numeric(s["始値"], errors="coerce"), pd.to_numeric(s["前日終値"], errors="coerce")
-            if s["o"].notna().mean() >= 0.8 or label == "0920":
+            # 9:20 でも半分も取れていなければ（ログインが遅れた日など）使わず、大引け後の記録で数える（12/30 は 0/879 で 0 と数えていた）
+            if s["o"].notna().mean() >= 0.8 or (label == "0920" and s["o"].notna().mean() >= 0.5):
                 snap, src = s.rename(columns={"コード": "code"})[["code", "o", "pc"]], f"寄り付きの記録 {label}"
                 break
+    if snap is None:
+        p = DATA_DIR / "eod" / f"{date:%Y%m%d}.csv"  # 楽天の大引け後の記録（始値・前日終値、どちらも調整前）
+        if p.exists():
+            e = pd.read_csv(p, dtype={"コード": str})
+            e["o"], e["pc"] = pd.to_numeric(e["始値"], errors="coerce"), pd.to_numeric(e["前日終値"], errors="coerce")
+            if e["o"].notna().mean() >= 0.5:
+                snap, src = e.rename(columns={"コード": "code"})[["code", "o", "pc"]], "大引け後の記録の始値"
     if snap is None:
         try:
             import jquants_fetch as jq

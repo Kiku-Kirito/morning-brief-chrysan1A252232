@@ -22,10 +22,12 @@ if ($Register) {
 }
 
 $base = "https://raw.githubusercontent.com/Kiku-Kirito/morning-brief-chrysan1A252232/claude/project-thread-2jm203/trader"
-foreach ($f in @("tape_recorder.py", "stock_profile.py", "rss.py", "loader.py", "daily_strategies.py", "preflight.py", "paper_trade.py", "config.py", "avoid_list.py", "jquants_fetch.py")) {
+foreach ($f in @("tape_recorder.py", "stock_profile.py", "rss.py", "loader.py", "daily_strategies.py", "preflight.py", "market_open.py", "paper_trade.py", "config.py", "avoid_list.py", "jquants_fetch.py")) {
     try { Invoke-WebRequest "$base/$f" -OutFile $f -UseBasicParsing } catch { Write-Host "更新できず: $f" }
 }
 New-Item -ItemType Directory -Force reports | Out-Null
+python market_open.py | Out-Null
+if ($LASTEXITCODE -eq 7) { Write-Host "今日は休場日なので記録しません"; exit }
 python -u preflight.py tape 2>&1 | Out-File ("reports\preflight_tape_log_{0}.txt" -f (Get-Date -Format "yyyyMMdd")) -Encoding utf8
 function Show-Toast([string]$title, [string]$body) {
     # Windows の画面右下の通知（外には何も送らない）。失敗しても処理は止めない
