@@ -1,0 +1,95 @@
+{
+  "date": "2027-01-02",
+  "generated_at": "2027-01-02T07:50:00+09:00",
+  "headline": "東京は快晴で最高11℃、朝は氷点下で防寒を。日米市場は週末休場、日本海側は大雪に警戒",
+  "weather": {
+    "area": "東京・新宿区周辺",
+    "summary": "一日中晴れ、朝は氷点下",
+    "high": 11,
+    "low": -2,
+    "periods": [
+      { "label": "朝", "time": "6–9時", "weather": "晴れ", "icon": "sun", "temp": 1, "pop": 0 },
+      { "label": "昼", "time": "12–15時", "weather": "晴れ", "icon": "sun", "temp": 10, "pop": 0 },
+      { "label": "夕方", "time": "15–18時", "weather": "晴れ", "icon": "sun", "temp": 7, "pop": 0 },
+      { "label": "夜", "time": "18–24時", "weather": "晴れ", "icon": "sun", "temp": 4, "pop": 0 }
+    ],
+    "advice": "傘は不要ですが、朝は氷点下まで冷え込み、昨日より気温が大きく下がります。コートとマフラーで防寒を。晴れても風が冷たい一日で、夜も3〜4℃ほどです。",
+    "source": { "title": "tenki.jp 新宿区の天気", "url": "https://tenki.jp/forecast/3/16/4410/13104/1hour.html" }
+  },
+  "market": {
+    "as_of": "米国株は12/31(木) 終値、日本株は12/30(水) 大納会の終値。今日は土曜で両市場とも休場",
+    "indices": [
+      { "name": "日経平均", "value": 61060.46, "change": 304.65, "change_pct": 0.5 },
+      { "name": "TOPIX", "value": 3981.45, "change": 24.83, "change_pct": 0.63 },
+      { "name": "S&P500", "value": 7265.61, "change": -65.83, "change_pct": -0.9 },
+      { "name": "ナスダック", "value": 24493.17, "change": -236.65, "change_pct": -0.96 },
+      { "name": "ダウ", "value": 49520.78, "change": -441.73, "change_pct": -0.88 }
+    ],
+    "fx": [
+      { "name": "ドル円（12/30 NY終値）", "value": 162.2, "change": -0.53, "change_pct": -0.33 }
+    ],
+    "highlights": [
+      "米国株は年末最終日の12/31も下落し、ダウは4日続落。S&P500は年間で約6%上昇したが、3年続いた2桁上昇は途切れた。",
+      "米10年債利回りは5%台で高止まりし、FRBの追加利上げ観測が株の重荷になっている。",
+      "ドル円は162円台で推移し、約5カ月ぶりの円安水準が続く。"
+    ],
+    "today": [
+      "日本・米国の株式市場はともに土曜のため休場。",
+      "東京証券取引所は1/4(月)が大発会。",
+      "米国市場は1/4(月)から通常取引を再開。"
+    ],
+    "sources": [
+      { "title": "Yahoo Finance: Stocks slide to end a bumpy 2026", "url": "https://finance.yahoo.com/markets/stocks/articles/stocks-slide-end-bumpy-2026-215406862.html" },
+      { "title": "共同通信（Yahoo!ニュース）NY株4日続落、441ドル安", "url": "https://news.yahoo.co.jp/articles/1049e1a990a277174a17736194444ba8fe06b9d1" },
+      { "title": "財経新聞 12月30日のNY為替概況", "url": "https://www.zaikei.co.jp/article/20261231/885117.html" }
+    ]
+  },
+  "news": [
+    {
+      "category": "国内社会",
+      "title": "日本海側で雪続く　交通の乱れ警戒",
+      "summary": "2日も日本海側を中心に冬の嵐が続き、Uターンラッシュと重なるため大雪や猛吹雪による交通障害に警戒が必要。太平洋側は晴れても風が冷たい一日になる。",
+      "url": "https://news.yahoo.co.jp/pickup/6608498",
+      "source": "ウェザーマップ"
+    },
+    {
+      "category": "国内経済",
+      "title": "こどもNISAスタート　年間60万円",
+      "summary": "0〜17歳を対象とする「こどもNISA」が1月1日に始まった。年間60万円まで投資でき、非課税枠の総額は600万円まで。",
+      "url": "https://news.yahoo.co.jp/pickup/6608413",
+      "source": "ANN"
+    },
+    {
+      "category": "国内経済",
+      "title": "郵便料金、10月にも値上げ方針　はがき120円",
+      "summary": "日本郵便は10月にも郵便料金を引き上げる方針で、はがきは35円高の120円、定形郵便は30円増の140円とする計画。郵便物の減少や人件費・輸送費の上昇で収益が悪化している。",
+      "url": "https://news.yahoo.co.jp/pickup/6608406",
+      "source": "読売新聞オンライン"
+    },
+    {
+      "category": "海外",
+      "title": "韓国の2026年輸出額、初めて日本を超える見通し",
+      "summary": "韓国政府は2026年の輸出総額が初めて1兆ドルを超え、過去最高の1兆1931億ドルとなる見通しだと発表。半導体の好調が背景で、日本の輸出総額を初めて上回る見込み。",
+      "url": "https://news.yahoo.co.jp/pickup/6608496",
+      "source": "毎日新聞"
+    },
+    {
+      "category": "海外",
+      "title": "米国、中国車の販売を2042年まで禁止",
+      "summary": "トランプ米大統領は12/30、中国製自動車の米国内での販売を少なくとも2042年まで禁止する法案に署名し、法律が成立した。",
+      "url": "https://news.yahoo.co.jp/pickup/6608291",
+      "source": "ロイター"
+    },
+    {
+      "category": "スタートアップ・テック",
+      "title": "テスラ、人型ロボットの量産モデル「Optimus Gen 3」を公開",
+      "summary": "テスラは1月1日、量産を想定した自社初の人型ロボットを披露した。ロボット同士がサッカーをする映像は「遠隔操作ではなく自律的」と強調している。",
+      "url": "https://news.yahoo.co.jp/pickup/6608490",
+      "source": "CNET Japan"
+    }
+  ],
+  "trivia": [
+    { "title": "初夢", "body": "1月1日の夜から2日の朝にかけて見る夢を「初夢」と呼ぶ習わしが一般的。「一富士二鷹三茄子」が縁起の良い夢とされる。" },
+    { "title": "ルナ1号打ち上げ（1959年）", "body": "1959年1月2日、ソ連が月探査機ルナ1号を打ち上げた。月の近くを通過して太陽周回軌道に入り、人工惑星第1号となった。" }
+  ]
+}
